@@ -3,19 +3,27 @@ import {
     LOCK_DELAY_EASY, LOCK_DELAY_HARD, MAX_LOCK_RESETS,
     BASE_DROP_MS, MIN_DROP_MS, LINES_PER_PRESSURE,
     QUAD_BONUS_ROWS, VAULT_METER_MAX, STREAK_METER_MAX,
-    MAX_CLEAR_CHAINS, CLEAR_TOAST_MS, JUICE_FLASH_MS, CLEAR_ANIM_MS,
+    CLEAR_TOAST_MS, JUICE_FLASH_MS, CLEAR_ANIM_MS,
     DIFFICULTY_KEY, HAND_KEY, prefersReducedMotion
 } from './constants.js';
 import { safeGet, safeSet, loadBestScore, saveBestScore, saveRun, clearRun, restoreRun } from './storage.js';
-import { clampDifficulty, difficultyShape, PieceBag } from './pieces.js';
+import { clampDifficulty, difficultyShape, rotateShapeCW, PieceBag } from './pieces.js';
 import { AudioEngine } from './audio.js';
 import {
     createEmptyBoard, validPosition, placePiece,
-    findFullRows, collapseClearedRows, clearCells
+    findFullRows, collapseClearedRows
 } from './board.js';
 import { Renderer } from './render.js';
 import { bindInput } from './input.js';
 import { refreshThemeColors } from './theme.js';
+
+function safeMatchMedia(query) {
+    try {
+        return !!(window.matchMedia && window.matchMedia(query).matches);
+    } catch (_) {
+        return false;
+    }
+}
 
 export class Blockfall {
     constructor() {
@@ -37,7 +45,7 @@ export class Blockfall {
         this.dropInterval = this.dropSpeedForLevel(this.level);
         this.lastDrop = 0;
         this.lineStreak = 0;
-        this.audio = new AudioEngine();
+        this.audio = new AudioEngine(() => this.gameState === 'playing');
         this.animationId = null;
         this.onGround = false;
         this.groundTime = 0;
@@ -53,9 +61,8 @@ export class Blockfall {
         this.runStartBest = this.bestScore;
         this.isClearing = false;
         this.clearingCells = null;
-        this.clearAnimUntil = 0;
         this.pendingClear = null;
-        this.clearChain = 0;
+        this.clearAnimUntil = 0;
         this.lastLockName = '';
         this.vaultMeter = 0;
         this.handMode = safeGet(HAND_KEY) === 'left' ? 'left' : 'right';
@@ -64,14 +71,14 @@ export class Blockfall {
         this.preferredStartLevel = this.startLevel;
         this.continueAvailable = false;
         this.resumeSnapshot = null;
+        this._clearingData = false;
 
         this.bindUi();
         bindInput(this);
         this.syncDifficultyUI();
         this.syncHandUI();
         this.refreshBestDisplay();
-        this.updateVaultHud();
-        this.updateStreakMeter();
+        this.updateDisplay();
 
         /*
          * Offer Continue on the start screen instead of auto-resuming. Auto-resume hid
@@ -148,6 +155,10 @@ export class Blockfall {
         return Math.round(LOCK_DELAY_EASY + (LOCK_DELAY_HARD - LOCK_DELAY_EASY) * t);
     }
 
+    streakMultiplier() {
+        return 1 + Math.max(0, Math.min(this.lineStreak - 1, 5)) * 0.2;
+    }
+
     fitBlock() {
         const boardHost = document.querySelector('.board-panel');
         if (!boardHost) return MIN_BLOCK_SIZE;
@@ -170,23 +181,12 @@ export class Blockfall {
     }
 
     positionHandControls() {
-        const hardDrop = document.getElementById('hardDropBtn');
-        const mainPad = document.getElementById('controlsMain');
-        const touch = window.matchMedia('(pointer: coarse)').matches
-            || window.matchMedia('(hover: none)').matches
-            || (navigator.maxTouchPoints > 0 && window.matchMedia('(max-width: 1100px)').matches);
-        const landscape = window.matchMedia('(orientation: landscape)').matches;
+        const touch = safeMatchMedia('(pointer: coarse)')
+            || safeMatchMedia('(hover: none)')
+            || (navigator.maxTouchPoints > 0 && safeMatchMedia('(max-width: 1100px)'));
+        const landscape = safeMatchMedia('(orientation: landscape)');
         document.body.classList.toggle('touch-pad', touch);
         document.body.classList.toggle('landscape', landscape);
-        [hardDrop, mainPad].forEach((el) => {
-            if (!el) return;
-            el.style.left = '';
-            el.style.right = '';
-            el.style.bottom = '';
-            el.style.width = '';
-            el.style.position = '';
-            el.style.gridArea = '';
-        });
     }
 
     resize() {
@@ -220,12 +220,10 @@ export class Blockfall {
         this.audio.play('land');
         this.resetLockState();
         this.current = null;
-        this.clearChain = 0;
 
         const lines = findFullRows(this.board);
         if (!lines.fullRows) {
             this.lineStreak = 0;
-            this.updateStreakMeter();
             this.spawnAfterLock();
             this.updateDisplay();
             return;
@@ -251,7 +249,6 @@ export class Blockfall {
         info.nextPressure = previewPressure;
         info.pressureUp = previewPressure > this.level;
         this.triggerClearJuice(info);
-        this.updateStreakMeter();
         this.updateDisplay();
         if (animMs === 0) this.finishClear();
     }
@@ -261,10 +258,9 @@ export class Blockfall {
         const info = this.pendingClear;
         const cellCount = info.cells.size;
 
-        clearCells(this.board, info.cells);
         collapseClearedRows(this.board, info.fullRowIndices);
 
-        const streakMult = 1 + Math.min(this.lineStreak - 1, 5) * 0.2;
+        const streakMult = this.streakMultiplier();
         let points = cellCount * 18 * this.level;
         points += info.fullRows * 100 * this.level;
         if (info.fullRows >= QUAD_BONUS_ROWS) points += 800 * this.level;
@@ -278,21 +274,8 @@ export class Blockfall {
         this.pendingClear = null;
         this.clearAnimUntil = 0;
 
-        this.clearChain++;
-        if (this.clearChain < MAX_CLEAR_CHAINS) {
-            const next = findFullRows(this.board);
-            if (next.fullRows) {
-                this.beginClear(next);
-                return;
-            }
-        }
-
         this.spawnAfterLock();
         this.updateDisplay();
-    }
-
-    finishLineClear() {
-        this.finishClear();
     }
 
     registerLineProgress(info) {
@@ -303,8 +286,7 @@ export class Blockfall {
         );
         this.dropInterval = this.dropSpeedForLevel(this.level);
         this.bagger.setLevel(this.level);
-        info.pressureUp = this.level > prevLevel;
-        if (info.pressureUp) this.bagger.bag = [];
+        if (this.level > prevLevel) this.bagger.bag = [];
 
         this.vaultMeter += info.fullRows;
         while (this.vaultMeter >= VAULT_METER_MAX) {
@@ -313,7 +295,6 @@ export class Blockfall {
             this.showBoardToast('VAULT BONUS');
             this.audio.play('vault');
         }
-        this.updateVaultHud();
     }
 
     spawnAfterLock() {
@@ -338,19 +319,23 @@ export class Blockfall {
         }
     }
 
-    tryPlaceShape(shape) {
+    tryPlaceShape(shape, baseDx = 0, baseDy = 0) {
         const original = this.current.shape;
         const origX = this.current.x;
         const origY = this.current.y;
         this.current.shape = shape;
         const kicks = [
             [0, 0], [-1, 0], [1, 0], [0, -1],
-            [-2, 0], [2, 0], [-1, -1], [1, -1], [0, -2]
+            [-2, 0], [2, 0], [-1, -1], [1, -1],
+            [0, -2], [-3, 0], [3, 0], [0, -3]
         ];
         for (const [kx, ky] of kicks) {
-            if (this.validPosition(this.current, kx, ky)) {
-                this.current.x += kx;
-                this.current.y += ky;
+            const ox = baseDx + kx;
+            const oy = baseDy + ky;
+            if (this.validPosition(this.current, ox, oy)) {
+                this.current.x += ox;
+                this.current.y += oy;
+                this.current.rot = ((this.current.rot || 0) + 1) % 4;
                 this.audio.play('rotate');
                 this.resetLockDelay();
                 return true;
@@ -366,13 +351,10 @@ export class Blockfall {
         if (this.gameState !== 'playing' || !this.current || this.isClearing) return;
         const rows = this.current.shape.length;
         const cols = this.current.shape[0].length;
-        const rotated = Array.from({ length: cols }, () => Array(rows).fill(0));
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                rotated[c][rows - 1 - r] = this.current.shape[r][c];
-            }
-        }
-        this.tryPlaceShape(rotated);
+        const rotated = rotateShapeCW(this.current.shape, 1);
+        const dx = Math.floor((cols - rows) / 2);
+        const dy = Math.floor((rows - cols) / 2);
+        this.tryPlaceShape(rotated, dx, dy);
     }
 
     softDrop() {
@@ -380,6 +362,7 @@ export class Blockfall {
         if (this.validPosition(this.current, 0, 1)) {
             this.current.y++;
             this.lastDrop = performance.now();
+            this.resetLockState();
             this.score += 1;
             this.maybeBeatBest();
             this.updateDisplay();
@@ -417,7 +400,7 @@ export class Blockfall {
     gameLoop(timestamp = 0) {
         if (this.gameState !== 'playing') return;
 
-        const dt = Math.min(100, this.lastFrameTime ? timestamp - this.lastFrameTime : 16);
+        const dt = Math.max(0, Math.min(100, this.lastFrameTime ? timestamp - this.lastFrameTime : 16));
         this.lastFrameTime = timestamp;
 
         if (this.isClearing) {
@@ -438,6 +421,7 @@ export class Blockfall {
                     this.current.y++;
                     fell++;
                 }
+                if (fell > 0) this.resetLockState();
                 this.lastDrop += fell * this.dropInterval;
                 if (fell < steps) this.lastDrop = timestamp;
             }
@@ -451,8 +435,7 @@ export class Blockfall {
                 this.groundTime = 0;
             }
             this.groundTime += dt;
-            if (this.groundTime >= this.lockDelayForLevel(this.level)
-                || this.lockResets >= MAX_LOCK_RESETS) {
+            if (this.groundTime >= this.lockDelayForLevel(this.level)) {
                 this.lock();
                 this.lastDrop = timestamp;
             }
@@ -476,12 +459,7 @@ export class Blockfall {
         this.board = createEmptyBoard();
         this.bagger = new PieceBag();
         this.score = 0;
-        this.startLevel = clampDifficulty(
-            document.getElementById('diffSlider')?.value
-                || this.preferredStartLevel
-                || this.startLevel
-                || 1
-        );
+        this.startLevel = clampDifficulty(this.preferredStartLevel);
         this.preferredStartLevel = this.startLevel;
         safeSet(DIFFICULTY_KEY, String(this.startLevel));
         this.level = this.startLevel;
@@ -495,11 +473,9 @@ export class Blockfall {
         this.clearingCells = null;
         this.pendingClear = null;
         this.clearAnimUntil = 0;
-        this.clearChain = 0;
         this.beatBestToasted = false;
         this.runStartBest = this.bestScore;
         this.syncDifficultyUI();
-        this.updateVaultHud();
         this.dropInterval = this.dropSpeedForLevel(this.level);
         this.current = this.bagger.nextPiece();
         this.next = this.bagger.nextPiece();
@@ -508,26 +484,28 @@ export class Blockfall {
         this.renderer.drawNext(this.next);
         this.gameState = 'playing';
         this.lastDrop = performance.now();
-        this.lastFrameTime = performance.now();
+        this.lastFrameTime = 0;
         if (!this.audio.musicMuted && !this.audio.masterMuted) this.audio.startMusic();
         this.animationId = requestAnimationFrame((t) => this.gameLoop(t));
     }
 
     resumeRestoredRun() {
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
         document.getElementById('startOverlay')?.classList.add('hidden');
         document.getElementById('gameOverOverlay')?.classList.add('hidden');
         this.resetLockState();
         this.syncDifficultyUI();
         this.syncHandUI();
         this.refreshBestDisplay();
-        this.updateVaultHud();
-        this.updateStreakMeter();
         this.updateDisplay();
         this.renderer.drawNext(this.next);
         this.renderer.draw(this);
         this.gameState = 'playing';
         this.lastDrop = performance.now();
-        this.lastFrameTime = performance.now();
+        this.lastFrameTime = 0;
         this.audio.init();
         this.unlockAudioOnGesture();
         this.animationId = requestAnimationFrame((t) => this.gameLoop(t));
@@ -555,6 +533,7 @@ export class Blockfall {
         this.releaseHolds();
         if (this.isClearing) this.finishClear();
         if (this.gameState !== 'playing') return;
+        this.renderer.draw(this);
         saveRun(this);
         this.gameState = 'paused';
         this.audio.stopMusic();
@@ -570,7 +549,7 @@ export class Blockfall {
         this.gameState = 'playing';
         document.getElementById('pauseOverlay')?.classList.add('hidden');
         this.lastDrop = performance.now();
-        this.lastFrameTime = performance.now();
+        this.lastFrameTime = 0;
         if (!this.audio.musicMuted && !this.audio.masterMuted) this.audio.startMusic();
         this.animationId = requestAnimationFrame((t) => this.gameLoop(t));
     }
@@ -590,7 +569,7 @@ export class Blockfall {
         if (finalBest) finalBest.textContent = this.bestScore.toLocaleString();
         if (finalLines) finalLines.textContent = String(this.lines);
         if (finalLevel) finalLevel.textContent = String(this.level);
-        if (banner) banner.classList.toggle('hidden', this.score < this.bestScore || this.score === 0);
+        if (banner) banner.classList.toggle('hidden', this.score <= this.runStartBest || this.score === 0);
         document.getElementById('gameOverOverlay')?.classList.remove('hidden');
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
@@ -654,7 +633,7 @@ export class Blockfall {
         let msg = name ? `${name} ${verb}` : verb;
         if (info.fullRows > 1 && info.fullRows < QUAD_BONUS_ROWS) msg += ` ×${info.fullRows}`;
         if (this.lineStreak > 1) {
-            msg += ` · ×${this.lineStreak}`;
+            msg += ` · ×${this.streakMultiplier().toFixed(1)}`;
             this.pulseStreakBox();
         }
         if (info.pressureUp) msg += ` · P${info.nextPressure}`;
@@ -677,7 +656,7 @@ export class Blockfall {
         if (linesEl) linesEl.textContent = String(this.lines);
         if (levelEl) levelEl.textContent = String(this.level);
         if (streakEl) {
-            streakEl.textContent = this.lineStreak > 1 ? `×${this.lineStreak}` : '—';
+            streakEl.textContent = this.lineStreak > 1 ? `×${this.streakMultiplier().toFixed(1)}` : '—';
         }
         this.updateStreakMeter();
         this.updateVaultHud();
@@ -694,18 +673,12 @@ export class Blockfall {
     updateVaultHud() {
         const fill = document.getElementById('vaultMeterFill');
         const label = document.getElementById('vaultDisplay');
-        const goalEl = document.getElementById('goalDisplay');
-        const goalSub = document.getElementById('goalSub');
         const pct = (this.vaultMeter / VAULT_METER_MAX) * 100;
         if (fill) {
             fill.style.width = `${pct}%`;
             fill.parentElement?.classList.toggle('meter-hot', pct >= 70);
         }
         if (label) label.textContent = `${this.vaultMeter}/${VAULT_METER_MAX}`;
-        if (goalEl) goalEl.textContent = 'Vault';
-        if (goalSub) goalSub.textContent = 'Lines fill · bonus at 10';
-        const startGoal = document.getElementById('startGoalHint');
-        if (startGoal) startGoal.textContent = 'Fill whole rows to clear · Vault bonus at 10';
     }
 
     refreshBestDisplay() {
@@ -719,15 +692,8 @@ export class Blockfall {
         const slider = document.getElementById('diffSlider');
         const valueEl = document.getElementById('diffValue');
         const hintEl = document.getElementById('diffHint');
-        /*
-         * While Continue is offered the slider is the *next* new-game Pressure, not the
-         * saved run's. Mutating this.startLevel here used to desync Continue speed.
-         */
-        const v = clampDifficulty(
-            this.continueAvailable ? this.preferredStartLevel : this.startLevel
-        );
+        const v = clampDifficulty(this.preferredStartLevel);
         this.preferredStartLevel = v;
-        if (!this.continueAvailable) this.startLevel = v;
         if (slider) {
             slider.value = String(v);
             slider.setAttribute('aria-valuenow', String(v));
@@ -745,14 +711,15 @@ export class Blockfall {
     setStartDifficulty(raw) {
         this.preferredStartLevel = clampDifficulty(raw);
         safeSet(DIFFICULTY_KEY, String(this.preferredStartLevel));
-        if (!this.continueAvailable) this.startLevel = this.preferredStartLevel;
+        if (!this.continueAvailable && this.gameState === 'idle') {
+            this.startLevel = this.preferredStartLevel;
+        }
         this.syncDifficultyUI();
     }
 
     syncHandUI() {
         const left = this.handMode === 'left';
         document.body.classList.toggle('hand-left', left);
-        document.body.classList.toggle('hand-right', !left);
         [
             ['handLeftBtn', left],
             ['handRightBtn', !left],
@@ -762,9 +729,7 @@ export class Blockfall {
             const el = document.getElementById(id);
             if (!el) return;
             el.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-            el.classList.toggle('active', pressed);
         });
-        this.positionHandControls();
         this.resize();
     }
 
@@ -792,14 +757,15 @@ export class Blockfall {
 
         document.getElementById('continueBtn')?.addEventListener('click', () => {
             this.audio.init();
-            if (this.resumeSnapshot) {
-                this.startLevel = this.resumeSnapshot.startLevel;
-                this.level = this.resumeSnapshot.level;
+            const snap = this.resumeSnapshot;
+            this.setContinueAvailable(false);
+            if (snap) {
+                this.startLevel = snap.startLevel;
+                this.level = snap.level;
                 this.dropInterval = this.dropSpeedForLevel(this.level);
                 this.bagger.setLevel(this.level);
             }
             document.getElementById('startOverlay')?.classList.add('hidden');
-            this.setContinueAvailable(false);
             this.resumeRestoredRun();
         });
         document.getElementById('startBtn')?.addEventListener('click', () => {
@@ -833,10 +799,9 @@ export class Blockfall {
             this.lines = 0;
             this.lineStreak = 0;
             this.vaultMeter = 0;
+            this.startLevel = this.preferredStartLevel;
             this.level = this.startLevel;
             this.syncDifficultyUI();
-            this.updateVaultHud();
-            this.updateStreakMeter();
             this.updateDisplay();
             this.renderer.draw(this);
             this.renderer.drawNext(null);
@@ -849,35 +814,54 @@ export class Blockfall {
         const syncSoundToggles = () => {
             const music = document.getElementById('musicBtn');
             const sfx = document.getElementById('sfxBtn');
-            const musicOff = this.audio.masterMuted || this.audio.musicMuted;
-            const sfxOff = this.audio.masterMuted || this.audio.sfxMuted;
+            const masterOff = this.audio.masterMuted;
+            const musicOff = masterOff || this.audio.musicMuted;
+            const sfxOff = masterOff || this.audio.sfxMuted;
             if (music) {
                 music.classList.toggle('muted', musicOff);
                 music.setAttribute('aria-pressed', musicOff ? 'false' : 'true');
+                music.title = masterOff ? 'Music (All sound off in App settings)' : (musicOff ? 'Music off' : 'Music on');
             }
             if (sfx) {
                 sfx.classList.toggle('muted', sfxOff);
                 sfx.setAttribute('aria-pressed', sfxOff ? 'false' : 'true');
+                sfx.title = masterOff ? 'Effects (All sound off in App settings)' : (sfxOff ? 'Effects off' : 'Effects on');
             }
         };
         document.getElementById('musicBtn')?.addEventListener('click', () => {
+            this.audio.init();
             this.audio.toggleMusic();
             syncSoundToggles();
         });
         document.getElementById('sfxBtn')?.addEventListener('click', () => {
+            this.audio.init();
             this.audio.toggleSfx();
             syncSoundToggles();
         });
         window.addEventListener('blocks-sound', syncSoundToggles);
         syncSoundToggles();
 
+        window.addEventListener('blocks-menu-open', () => {
+            if (this.gameState === 'playing') this.pause();
+        });
+        window.addEventListener('blocks-clear-data', () => {
+            this._clearingData = true;
+            this.releaseHolds();
+            if (this.animationId) {
+                cancelAnimationFrame(this.animationId);
+                this.animationId = null;
+            }
+            this.gameState = 'idle';
+            this.audio.stopMusic();
+            clearRun();
+        });
+
         const onViewportChange = () => {
-            this.positionHandControls();
             this.resize();
         };
         window.addEventListener('resize', onViewportChange);
         window.addEventListener('orientationchange', () => {
-            this.positionHandControls();
+            onViewportChange();
             setTimeout(onViewportChange, 60);
             setTimeout(onViewportChange, 200);
         });
@@ -889,10 +873,15 @@ export class Blockfall {
         } catch (_) { /* older browsers */ }
 
         document.addEventListener('visibilitychange', () => {
+            if (this._clearingData) return;
             if (document.hidden && this.gameState === 'playing') this.pause();
         });
         window.addEventListener('pagehide', () => {
-            if (this.gameState === 'playing') saveRun(this);
+            if (this._clearingData) return;
+            if (this.gameState === 'playing') {
+                if (this.isClearing) this.finishClear();
+                if (this.gameState === 'playing') saveRun(this);
+            }
         });
 
         requestAnimationFrame(() => {

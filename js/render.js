@@ -1,4 +1,4 @@
-import { COLS, ROWS, WALL, CELL_ROUND, cellKey, JUICE_FLASH_MS } from './constants.js';
+import { COLS, ROWS, CELL_ROUND, cellKey, JUICE_FLASH_MS } from './constants.js';
 import { COLORS, CANVAS } from './theme.js';
 import { ghostY } from './board.js';
 
@@ -15,7 +15,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function mixHex(hex, toward, amount) {
     const h = hex.replace('#', '');
-    if (h.length !== 6) return hex;
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return hex;
     const tr = toward === 'white' ? 255 : 0;
     const tg = toward === 'white' ? 255 : 0;
     const tb = toward === 'white' ? 255 : 0;
@@ -172,9 +172,9 @@ function drawGhost(ctx, block, x, y, colorIdx) {
 export class Renderer {
     constructor(canvas, nextCanvas) {
         this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
+        this.ctx = canvas ? canvas.getContext('2d') : null;
         this.nextCanvas = nextCanvas;
-        this.nextCtx = nextCanvas.getContext('2d');
+        this.nextCtx = nextCanvas ? nextCanvas.getContext('2d') : null;
         this.block = 24;
         this.wellKey = '';
         this.wellGrad = null;
@@ -183,13 +183,16 @@ export class Renderer {
 
     setBlock(size) {
         this.block = size;
-        this.canvas.width = COLS * size;
-        this.canvas.height = ROWS * size;
+        if (this.canvas) {
+            this.canvas.width = COLS * size;
+            this.canvas.height = ROWS * size;
+        }
         this.wellKey = '';
     }
 
     draw(game) {
         const ctx = this.ctx;
+        if (!ctx || !this.canvas) return;
         const w = this.canvas.width;
         const h = this.canvas.height;
         const block = this.block;
@@ -215,25 +218,34 @@ export class Renderer {
         ctx.fillRect(0, 0, w, h);
 
         ctx.lineWidth = 1;
-        for (let r = 1; r < ROWS; r++) {
-            ctx.strokeStyle = r % 2 === 0 ? CANVAS.gridMajor : CANVAS.gridMinor;
-            ctx.beginPath();
+        ctx.strokeStyle = CANVAS.gridMajor;
+        ctx.beginPath();
+        for (let r = 2; r < ROWS; r += 2) {
             ctx.moveTo(0, r * block);
             ctx.lineTo(COLS * block, r * block);
-            ctx.stroke();
         }
-        for (let c = 1; c < COLS; c++) {
-            ctx.strokeStyle = c % 2 === 0 ? CANVAS.gridMajor : CANVAS.gridMinor;
-            ctx.beginPath();
+        for (let c = 2; c < COLS; c += 2) {
             ctx.moveTo(c * block, 0);
             ctx.lineTo(c * block, ROWS * block);
-            ctx.stroke();
         }
+        ctx.stroke();
+
+        ctx.strokeStyle = CANVAS.gridMinor;
+        ctx.beginPath();
+        for (let r = 1; r < ROWS; r += 2) {
+            ctx.moveTo(0, r * block);
+            ctx.lineTo(COLS * block, r * block);
+        }
+        for (let c = 1; c < COLS; c += 2) {
+            ctx.moveTo(c * block, 0);
+            ctx.lineTo(c * block, ROWS * block);
+        }
+        ctx.stroke();
 
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
                 const v = game.board[r][c];
-                if (v === WALL || v <= 0) continue;
+                if (v <= 0) continue;
                 const clearing = game.isClearing
                     && game.clearingCells
                     && game.clearingCells.has(cellKey(r, c));
@@ -264,17 +276,22 @@ export class Renderer {
         const now = performance.now();
         if (game.juiceFlashUntil > now && game.gameState === 'playing') {
             const t = (game.juiceFlashUntil - now) / JUICE_FLASH_MS;
-            const a = 0.22 * game.juiceFlashStrength * t;
-            ctx.fillStyle = CANVAS.juice.replace(/[\d.]+\)$/, `${a})`).replace(/^rgba?\(/, 'rgba(');
-            if (CANVAS.juice.startsWith('#')) {
-                ctx.fillStyle = `rgba(249,115,22,${a})`;
-            }
+            const a = Math.max(0, Math.min(1, 0.22 * game.juiceFlashStrength * t));
+            ctx.save();
+            ctx.globalAlpha = a;
+            ctx.fillStyle = CANVAS.juice;
             ctx.fillRect(0, 0, w, h);
+            ctx.restore();
         }
     }
 
     drawNext(piece) {
         const ctx = this.nextCtx;
+        const nameEl = document.getElementById('nextPieceName');
+        if (!ctx || !this.nextCanvas) {
+            if (nameEl) nameEl.textContent = piece && piece.name ? piece.name : '—';
+            return;
+        }
         const w = this.nextCanvas.width;
         const h = this.nextCanvas.height;
         ctx.clearRect(0, 0, w, h);
@@ -284,7 +301,6 @@ export class Renderer {
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        const nameEl = document.getElementById('nextPieceName');
         if (!piece) {
             if (nameEl) nameEl.textContent = '—';
             return;

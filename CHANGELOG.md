@@ -2,6 +2,23 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.1.4
+
+### Fixed
+- Starting a new game after adjusting the **Pressure** slider with a saved run now starts at the chosen Pressure instead of resetting to the saved run's level.
+- **Clear local data** while mid-game no longer saves the active run back into `localStorage` on page unload.
+- Opening **App settings** pauses an active run, keeps focus inside the dialog, updates sound/theme toggles in place, and allows touch scrolling inside the sheet.
+- Saving and restoring rotated pieces (including the 5-cell **Beam** against the right wall) preserves orientation, validates position, rejects corrupt/oversized/out-of-range saves, and centers the **Next** piece.
+- `placePiece()` validates horizontal and vertical bounds before mutating the board, and rotating 5-cell pieces centers around the bounding box with extended kicks.
+- Service worker manifest-only version bumps precache assets before deleting older caches, subresource offline misses return `503` instead of `offline.html`, and failed installs/offline navigations keep the existing cache intact.
+- **App settings** button no longer overlaps the HUD action buttons on phones, tablets, or narrow windows.
+- Phone landscape overlays (`844×390` and similar short viewports) expand cleanly over the viewport so **Start**, **Continue**, **Resume**, and **Play Again** stay centered and clickable.
+- `offline.html` now renders centered with the Seclusa theme and orange-lines sky; dark-mode `<meta name="theme-color">` resolves to `#0a0a0a` instead of `#ffffff`; muted HUD audio buttons show clear off state; keyboard arrows/Space work properly on overlays and the Pressure slider; Game Over **New best!** only appears when strictly beating the prior best; Streak HUD/toast show the actual `×1.2`–`×2.0` multiplier.
+- Added the missing SIL OFL 1.1 licence for bundled DM Sans (`assets/fonts/OFL-DM-SANS.txt`).
+
+### Removed
+- Dead code, unused CSS tokens/selectors (trimmed `theme.css`, `mono.css`, `style.css`, `stand.css`), unused `WALL` / cascade remnants, duplicate SW registration, ignored `<meta http-equiv="Permissions-Policy">` tags, and the unused Sora font files.
+
 ## 0.1.3
 
 ### Changed

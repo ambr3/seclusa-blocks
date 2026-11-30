@@ -38,35 +38,79 @@ export function bindInput(game) {
         btn.addEventListener('mousedown', start);
         btn.addEventListener('mouseup', stop);
         btn.addEventListener('mouseleave', stop);
+        btn.addEventListener('click', (e) => {
+            if (e.detail === 0) action();
+        });
     };
 
     const addHardDrop = (btn) => {
         if (!btn) return;
         let locked = false;
+        const unlock = () => {
+            locked = false;
+            holds.delete(unlock);
+            window.removeEventListener('blur', unlock);
+        };
         const fire = (e) => {
             e.preventDefault();
             if (locked) return;
             locked = true;
+            holds.add(unlock);
+            window.addEventListener('blur', unlock);
             game.hardDrop();
         };
-        const unlock = () => { locked = false; };
         btn.addEventListener('touchstart', fire, { passive: false });
         btn.addEventListener('touchend', unlock);
         btn.addEventListener('touchcancel', unlock);
         btn.addEventListener('mousedown', fire);
         btn.addEventListener('mouseup', unlock);
         btn.addEventListener('mouseleave', unlock);
+        btn.addEventListener('click', (e) => {
+            if (e.detail === 0) game.hardDrop();
+        });
     };
 
     addHold(document.getElementById('leftBtn'), () => game.move(-1));
     addHold(document.getElementById('rightBtn'), () => game.move(1));
     addHold(document.getElementById('downBtn'), () => game.softDrop(), 80);
     addHardDrop(document.getElementById('hardDropBtn'));
-    document.getElementById('rotateBtn')?.addEventListener('click', () => game.rotate());
+
+    const rotateBtn = document.getElementById('rotateBtn');
+    if (rotateBtn) {
+        let touchFired = false;
+        rotateBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchFired = true;
+            game.rotate();
+        }, { passive: false });
+        rotateBtn.addEventListener('click', () => {
+            if (touchFired) {
+                touchFired = false;
+                return;
+            }
+            game.rotate();
+        });
+    }
 
     let hardDropLocked = false;
+    const clearHardDropLock = () => {
+        hardDropLocked = false;
+    };
+    window.addEventListener('blur', clearHardDropLock);
+
     document.addEventListener('keydown', (e) => {
+        if (document.querySelector('.stand-sheet')) return;
+
+        if (e.key === 'p' || e.key === 'P') {
+            if (e.repeat) return;
+            if (game.gameState === 'playing') game.pause();
+            else if (game.gameState === 'paused') game.resume();
+            return;
+        }
+
+        if (game.gameState !== 'playing') return;
         if (e.repeat && (e.key === ' ' || e.key === 'ArrowUp')) return;
+
         switch (e.key) {
             case 'ArrowLeft': e.preventDefault(); game.move(-1); break;
             case 'ArrowRight': e.preventDefault(); game.move(1); break;
@@ -79,10 +123,6 @@ export function bindInput(game) {
                     game.hardDrop();
                 }
                 break;
-            case 'p': case 'P':
-                if (game.gameState === 'playing') game.pause();
-                else if (game.gameState === 'paused') game.resume();
-                break;
         }
     });
     document.addEventListener('keyup', (e) => {
@@ -91,14 +131,13 @@ export function bindInput(game) {
 
     /*
      * Stop the page scrolling while a run is in motion — but never swallow gestures
-     * aimed at overlays (Pressure range, buttons). A blanket preventDefault made the
-     * start-screen slider immovable on touch.
+     * aimed at overlays, HUD, or the App settings sheet.
      */
     document.addEventListener('touchmove', (e) => {
         if (game.gameState !== 'playing') return;
         const t = e.target;
         if (t && typeof t.closest === 'function'
-            && t.closest('input, button, label, select, textarea, .overlay, .hud')) {
+            && t.closest('input, button, label, select, textarea, .overlay, .hud, .stand-sheet')) {
             return;
         }
         e.preventDefault();
@@ -110,24 +149,34 @@ export function bindInput(game) {
 function bindBoardGestures(game) {
     const board = document.getElementById('gameBoard');
     if (!board) return;
+    let activeId = null;
     let startX = 0;
     let startY = 0;
     let startT = 0;
     let moved = false;
     const THRESH = 28;
 
+    const findTouch = (list, id) => {
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].identifier === id) return list[i];
+        }
+        return null;
+    };
+
     board.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
+        if (activeId !== null || e.touches.length !== 1) return;
         const t = e.touches[0];
+        activeId = t.identifier;
         startX = t.clientX;
         startY = t.clientY;
-        startT = Date.now();
+        startT = performance.now();
         moved = false;
     }, { passive: true });
 
     board.addEventListener('touchmove', (e) => {
-        if (e.touches.length !== 1 || game.gameState !== 'playing') return;
-        const t = e.touches[0];
+        if (activeId === null || game.gameState !== 'playing') return;
+        const t = findTouch(e.touches, activeId);
+        if (!t) return;
         const dx = t.clientX - startX;
         const dy = t.clientY - startY;
         if (Math.abs(dx) < THRESH && Math.abs(dy) < THRESH) return;
@@ -135,23 +184,28 @@ function bindBoardGestures(game) {
             e.preventDefault();
             game.move(dx > 0 ? 1 : -1);
             startX = t.clientX;
+            startY = t.clientY;
             moved = true;
         }
     }, { passive: false });
 
-    board.addEventListener('touchend', (e) => {
-        if (game.gameState !== 'playing') return;
-        const t = e.changedTouches[0];
+    const endGesture = (e, cancelled) => {
+        if (activeId === null) return;
+        const t = findTouch(e.changedTouches, activeId);
         if (!t) return;
+        activeId = null;
+        if (cancelled || game.gameState !== 'playing' || moved) return;
         const dx = t.clientX - startX;
         const dy = t.clientY - startY;
-        const dt = Date.now() - startT;
-        if (moved) return;
+        const dt = performance.now() - startT;
         if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) >= THRESH) {
             if (dy < 0) game.rotate();
             else game.softDrop();
         } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 220) {
             game.rotate();
         }
-    }, { passive: true });
+    };
+
+    board.addEventListener('touchend', (e) => endGesture(e, false), { passive: true });
+    board.addEventListener('touchcancel', (e) => endGesture(e, true), { passive: true });
 }

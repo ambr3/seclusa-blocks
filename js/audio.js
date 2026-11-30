@@ -1,9 +1,23 @@
 import { safeGet, safeSet } from './storage.js';
 import { MUSIC_MUTE_KEY, SFX_MUTE_KEY, MASTER_SOUND_KEY } from './constants.js';
 
+const MELODY = [
+    [329.63, 0.08], [246.94, 0.08], [329.63, 0.08], [392.00, 0.16],
+    [329.63, 0.08], [261.63, 0.08], [329.63, 0.16],
+    [0, 0.08], [329.63, 0.08], [246.94, 0.08], [329.63, 0.08],
+    [392.00, 0.16], [440.00, 0.08], [392.00, 0.08], [329.63, 0.16],
+    [0, 0.08], [261.63, 0.08], [329.63, 0.08], [392.00, 0.08],
+    [440.00, 0.16], [392.00, 0.08], [329.63, 0.16],
+    [0, 0.08], [329.63, 0.08], [261.63, 0.08], [329.63, 0.08],
+    [392.00, 0.16], [329.63, 0.08], [261.63, 0.08], [246.94, 0.16]
+];
+
+const SFX_TYPES = new Set(['move', 'rotate', 'drop', 'tick', 'land', 'bind', 'vault', 'gameover']);
+
 export class AudioEngine {
-    constructor() {
+    constructor(isPlaying = () => true) {
         this.ctx = null;
+        this.isPlaying = typeof isPlaying === 'function' ? isPlaying : () => true;
         const musicPref = safeGet(MUSIC_MUTE_KEY);
         this.musicMuted = musicPref === null ? true : musicPref === 'true';
         this.sfxMuted = safeGet(SFX_MUTE_KEY) === 'true';
@@ -15,30 +29,39 @@ export class AudioEngine {
         this.watchMasterSound();
     }
 
+    canPlayMusic() {
+        return !this.musicMuted && !this.masterMuted && this.isPlaying();
+    }
+
+    syncMusicPlayback() {
+        if (this.canPlayMusic()) this.startMusic();
+        else this.stopMusic();
+    }
+
     watchMasterSound() {
         window.addEventListener('storage', (event) => {
             if (event.key !== null && event.key !== MASTER_SOUND_KEY
                 && event.key !== MUSIC_MUTE_KEY && event.key !== SFX_MUTE_KEY) return;
-            this.setMasterMuted(safeGet(MASTER_SOUND_KEY) === 'false');
+            this.masterMuted = safeGet(MASTER_SOUND_KEY) === 'false';
             const musicPref = safeGet(MUSIC_MUTE_KEY);
             this.musicMuted = musicPref === null ? true : musicPref === 'true';
             this.sfxMuted = safeGet(SFX_MUTE_KEY) === 'true';
-            if (this.musicMuted || this.masterMuted) this.stopMusic();
-            else this.startMusic();
+            this.syncMusicPlayback();
             window.dispatchEvent(new Event('blocks-sound'));
         });
     }
 
     setMasterMuted(muted) {
-        this.masterMuted = muted;
-        if (muted || this.musicMuted) this.stopMusic();
-        else this.startMusic();
+        this.masterMuted = !!muted;
+        this.syncMusicPlayback();
     }
 
     init() {
         if (!this.initialized) {
             try {
-                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
                 this.initialized = true;
             } catch (e) {
                 return;
@@ -47,14 +70,24 @@ export class AudioEngine {
         this.unmute();
     }
 
+    resumeContext() {
+        if (!this.ctx || this.ctx.state !== 'suspended') return;
+        try {
+            const p = this.ctx.resume();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) { /* ignore */ }
+    }
+
     unmute() {
         if (!this.ctx) return;
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-        if (!this.musicMuted && !this.masterMuted) this.startMusic();
+        this.resumeContext();
+        if (this.canPlayMusic()) this.startMusic();
     }
 
     startMusic() {
-        if (!this.ctx || this.musicPlaying) return;
+        if (!this.ctx || !this.canPlayMusic()) return;
+        this.resumeContext();
+        if (this.musicPlaying) return;
         this.musicPlaying = true;
         this.musicIndex = 0;
         this.musicTimer = setInterval(() => this.playMusicNote(), 160);
@@ -71,30 +104,21 @@ export class AudioEngine {
     toggleMusic() {
         this.musicMuted = !this.musicMuted;
         safeSet(MUSIC_MUTE_KEY, String(this.musicMuted));
-        if (this.musicMuted || this.masterMuted) this.stopMusic();
-        else this.startMusic();
+        if (!this.musicMuted && !this.masterMuted && !this.initialized) this.init();
+        this.syncMusicPlayback();
         return this.musicMuted;
     }
 
     toggleSfx() {
         this.sfxMuted = !this.sfxMuted;
         safeSet(SFX_MUTE_KEY, String(this.sfxMuted));
+        if (!this.sfxMuted && !this.masterMuted && !this.initialized) this.init();
         return this.sfxMuted;
     }
 
     playMusicNote() {
-        if (!this.ctx || this.musicMuted || this.masterMuted || this.ctx.state !== 'running') return;
-        const melody = [
-            [329.63, 0.08], [246.94, 0.08], [329.63, 0.08], [392.00, 0.16],
-            [329.63, 0.08], [261.63, 0.08], [329.63, 0.16],
-            [0, 0.08], [329.63, 0.08], [246.94, 0.08], [329.63, 0.08],
-            [392.00, 0.16], [440.00, 0.08], [392.00, 0.08], [329.63, 0.16],
-            [0, 0.08], [261.63, 0.08], [329.63, 0.08], [392.00, 0.08],
-            [440.00, 0.16], [392.00, 0.08], [329.63, 0.16],
-            [0, 0.08], [329.63, 0.08], [261.63, 0.08], [329.63, 0.08],
-            [392.00, 0.16], [329.63, 0.08], [261.63, 0.08], [246.94, 0.16]
-        ];
-        const [freq, dur] = melody[this.musicIndex % melody.length];
+        if (!this.ctx || !this.canPlayMusic() || this.ctx.state !== 'running') return;
+        const [freq, dur] = MELODY[this.musicIndex % MELODY.length];
         this.musicIndex++;
         if (freq === 0) return;
 
@@ -116,8 +140,12 @@ export class AudioEngine {
     }
 
     play(type) {
+        if (!SFX_TYPES.has(type)) return;
         if (!this.ctx || this.sfxMuted || this.masterMuted) return;
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx.state !== 'running') {
+            this.resumeContext();
+            return;
+        }
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -214,9 +242,6 @@ export class AudioEngine {
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
                 osc.start(now);
                 osc.stop(now + 0.5);
-                break;
-            default:
-                osc.stop(now);
                 break;
         }
     }

@@ -1,6 +1,6 @@
-import { COLS, ROWS, WALL, cellKey } from './constants.js';
+import { COLS, ROWS, cellKey } from './constants.js';
 
-/** Empty open vault — no wall notches. */
+/** Empty open vault. */
 export function createEmptyBoard() {
     return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 }
@@ -16,24 +16,22 @@ export function validPosition(board, piece, offsetX = 0, offsetY = 0) {
             const newX = piece.x + c + offsetX;
             const newY = piece.y + r + offsetY;
             if (newX < 0 || newX >= COLS || newY >= ROWS) return false;
-            if (newY >= 0) {
-                const cell = board[newY][newX];
-                if (cell === WALL || cell > 0) return false;
-            }
+            if (newY >= 0 && board[newY][newX] > 0) return false;
         }
     }
     return true;
 }
 
-/** Locks the piece onto the board. Returns settled cell count, or -1 if lock topped out. */
+/** Locks the piece onto the board. Returns settled cell count, or -1 if out of bounds / topped out. */
 export function placePiece(board, piece) {
     const writes = [];
     for (let r = 0; r < piece.shape.length; r++) {
         for (let c = 0; c < piece.shape[r].length; c++) {
             if (!piece.shape[r][c]) continue;
             const y = piece.y + r;
-            if (y < 0) return -1;
-            writes.push([y, piece.x + c]);
+            const x = piece.x + c;
+            if (y < 0 || y >= ROWS || x < 0 || x >= COLS) return -1;
+            writes.push([y, x]);
         }
     }
     for (let i = 0; i < writes.length; i++) {

@@ -10,22 +10,36 @@ function sameWorker(scriptURL) {
     }
 }
 
+function trustedSwUrl() {
+    if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
+        try {
+            const policy = window.trustedTypes.createPolicy('seclusa-sw', {
+                createScriptURL: (url) => (url === './sw.js' ? url : '')
+            });
+            return policy.createScriptURL('./sw.js');
+        } catch (_) {
+            /* fall through */
+        }
+    }
+    return './sw.js';
+}
+
 boot();
 
 if ('serviceWorker' in navigator) {
+    const ctrl = navigator.serviceWorker.controller;
+    const hadOwnController = !!(ctrl && sameWorker(ctrl.scriptURL));
+    if (hadOwnController) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+        });
+    }
     window.addEventListener('load', () => {
-        const ctrl = navigator.serviceWorker.controller;
-        const hadOwnController = !!(ctrl && sameWorker(ctrl.scriptURL));
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
+        navigator.serviceWorker.register(trustedSwUrl()).then((reg) => {
             if (reg) reg.update().catch(() => {});
         }).catch(() => {});
-        if (hadOwnController) {
-            let refreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (refreshing) return;
-                refreshing = true;
-                window.location.reload();
-            });
-        }
     });
 }

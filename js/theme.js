@@ -12,27 +12,21 @@ const CANVAS_FALLBACKS = {
     vignetteIn: 'rgba(249,115,22,0.04)',
     vignetteOut: 'rgba(0,0,0,0.35)',
     gridMajor: 'rgba(249,115,22,0.06)', gridMinor: 'rgba(255,255,255,0.028)',
-    wallTop: '#1a1a28', wallMid: '#12121c', wallBot: '#0a0a12',
-    wallEdge: 'rgba(249,115,22,0.22)', wallRivet: 'rgba(249,115,22,0.35)',
     ink: 'rgba(255,255,255,0.42)', inkSoft: 'rgba(255,255,255,0.22)',
-    inkShadow: 'rgba(0,0,0,0.22)',
     rim: 'rgba(255,255,255,0.12)', rimClear: 'rgba(255,255,255,0.65)',
-    glow: 'rgba(0,0,0,0.4)',
     juice: 'rgba(249, 115, 22, 1)',
     flashHot: '#fff7ed', flashMid: '#fdba74', flashCool: '#fb923c',
     ghost: '#e8e8f0',
-    nextWellTop: '#1e1e2c', nextWellBot: '#15151f',
-    shadow: 'rgba(0,0,0,0.4)'
+    nextWellTop: '#1e1e2c', nextWellBot: '#15151f'
 };
 
 export let COLORS = COLOR_FALLBACKS.slice();
 export let CANVAS = Object.assign({}, CANVAS_FALLBACKS);
 
-function cssVar(name, fallback) {
+function readVar(styles, name, fallback) {
+    if (!styles) return fallback;
     try {
-        const value = getComputedStyle(document.documentElement)
-            .getPropertyValue(name)
-            .trim();
+        const value = styles.getPropertyValue(name).trim();
         return value || fallback;
     } catch (_) {
         return fallback;
@@ -40,39 +34,38 @@ function cssVar(name, fallback) {
 }
 
 export function refreshThemeColors() {
-    const next = [cssVar('--bf-piece-0', COLOR_FALLBACKS[0])];
+    let styles = null;
+    try {
+        styles = getComputedStyle(document.documentElement);
+    } catch (_) {
+        styles = null;
+    }
+
+    const next = [COLOR_FALLBACKS[0]];
     for (let i = 1; i < COLOR_FALLBACKS.length; i++) {
-        next.push(cssVar('--bf-piece-' + i, COLOR_FALLBACKS[i]));
+        next.push(readVar(styles, '--bf-piece-' + i, COLOR_FALLBACKS[i]));
     }
     COLORS = next;
 
     const t = CANVAS_FALLBACKS;
     CANVAS = {
-        wellTop: cssVar('--bf-canvas-well-top', t.wellTop),
-        wellMid: cssVar('--bf-canvas-well-mid', t.wellMid),
-        wellBot: cssVar('--bf-canvas-well-bot', t.wellBot),
-        vignetteIn: cssVar('--bf-canvas-vignette-in', t.vignetteIn),
-        vignetteOut: cssVar('--bf-canvas-vignette-out', t.vignetteOut),
-        gridMajor: cssVar('--bf-canvas-grid-major', t.gridMajor),
-        gridMinor: cssVar('--bf-canvas-grid-minor', t.gridMinor),
-        wallTop: cssVar('--bf-canvas-wall-top', t.wallTop),
-        wallMid: cssVar('--bf-canvas-wall-mid', t.wallMid),
-        wallBot: cssVar('--bf-canvas-wall-bot', t.wallBot),
-        wallEdge: cssVar('--bf-canvas-wall-edge', t.wallEdge),
-        wallRivet: cssVar('--bf-canvas-wall-rivet', t.wallRivet),
-        ink: cssVar('--bf-canvas-ink', t.ink),
-        inkSoft: cssVar('--bf-canvas-ink-soft', t.inkSoft),
-        inkShadow: cssVar('--bf-canvas-ink-shadow', t.inkShadow),
-        rim: cssVar('--bf-canvas-rim', t.rim),
-        rimClear: cssVar('--bf-canvas-rim-clear', t.rimClear),
-        glow: cssVar('--bf-canvas-glow', t.glow),
-        juice: cssVar('--bf-canvas-juice', t.juice),
-        flashHot: cssVar('--bf-canvas-flash-hot', t.flashHot),
-        flashMid: cssVar('--bf-canvas-flash-mid', t.flashMid),
-        flashCool: cssVar('--bf-canvas-flash-cool', t.flashCool),
-        ghost: cssVar('--bf-canvas-ghost', t.ghost),
-        nextWellTop: cssVar('--bf-canvas-next-well-top', t.nextWellTop),
-        nextWellBot: cssVar('--bf-canvas-next-well-bot', t.nextWellBot),
-        shadow: cssVar('--bf-canvas-shadow', t.shadow)
+        wellTop: readVar(styles, '--bf-canvas-well-top', t.wellTop),
+        wellMid: readVar(styles, '--bf-canvas-well-mid', t.wellMid),
+        wellBot: readVar(styles, '--bf-canvas-well-bot', t.wellBot),
+        vignetteIn: readVar(styles, '--bf-canvas-vignette-in', t.vignetteIn),
+        vignetteOut: readVar(styles, '--bf-canvas-vignette-out', t.vignetteOut),
+        gridMajor: readVar(styles, '--bf-canvas-grid-major', t.gridMajor),
+        gridMinor: readVar(styles, '--bf-canvas-grid-minor', t.gridMinor),
+        ink: readVar(styles, '--bf-canvas-ink', t.ink),
+        inkSoft: readVar(styles, '--bf-canvas-ink-soft', t.inkSoft),
+        rim: readVar(styles, '--bf-canvas-rim', t.rim),
+        rimClear: readVar(styles, '--bf-canvas-rim-clear', t.rimClear),
+        juice: readVar(styles, '--bf-canvas-juice', t.juice),
+        flashHot: readVar(styles, '--bf-canvas-flash-hot', t.flashHot),
+        flashMid: readVar(styles, '--bf-canvas-flash-mid', t.flashMid),
+        flashCool: readVar(styles, '--bf-canvas-flash-cool', t.flashCool),
+        ghost: readVar(styles, '--bf-canvas-ghost', t.ghost),
+        nextWellTop: readVar(styles, '--bf-canvas-next-well-top', t.nextWellTop),
+        nextWellBot: readVar(styles, '--bf-canvas-next-well-bot', t.nextWellBot)
     };
 }

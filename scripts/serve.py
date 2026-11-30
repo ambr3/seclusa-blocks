@@ -2,13 +2,9 @@
 """
 Static server for local testing that never lets the browser cache anything.
 
-The app has no `?v=` cache-busters any more — the service worker's versioned cache is
-the caching mechanism now. That is correct for production, but during development it
-means a stylesheet edit can be masked by the HTTP cache and you end up debugging code
-that already works, or worse, the reverse.
-
-This server sends `Cache-Control: no-store` on everything, so what you edit is what
-you see. It is a development tool only — never use it to serve the real site.
+The app uses the service worker's versioned cache in production. During local
+development, this server sends `Cache-Control: no-store` on every response so
+edits are visible immediately. It is a development tool only.
 
     python3 scripts/serve.py [port]
 
@@ -16,31 +12,22 @@ Default port 8080.
 
 Security headers
 ----------------
-The app publishes to GitHub Pages, which does not send Content-Security-Policy as a
-response header. Document CSP lives in each HTML `<meta>` tag, and that is what
-production enforces. This server mirrors that: it does **not** send a CSP header, so
-meta policy is what the browser sees (a CSP header would intersect with the meta and
-could silently tighten `connect-src` on the test page or a service worker).
+GitHub Pages does not send Content-Security-Policy as a response header; document
+CSP lives in each HTML `<meta>` tag. This server mirrors that by omitting a CSP
+header while sending local hardening headers:
 
-What it *does* send, for local framing and hardening that GitHub Pages also leaves
-to the browser defaults:
-
-  - launcher paths: `X-Frame-Options: DENY`
-  - `/games/<id>/…`: `X-Frame-Options: SAMEORIGIN` so the launcher can iframe them
+  - `X-Frame-Options: SAMEORIGIN` (so `test/tests.html` can frame `theme-game.js`)
   - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Robots-Tag`
   - `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`
-  - `Cache-Control: no-store` (dev only — defeats the HTTP cache)
-
-GitHub Pages cannot send any of these. They apply on this server only.
+  - `Cache-Control: no-store` (dev only)
 """
 
 import functools
 import http.server
-import socketserver
-import socket
-import sys
 import os
-import re
+import socket
+import socketserver
+import sys
 import threading
 import urllib.parse
 
@@ -57,19 +44,8 @@ PERMISSIONS_POLICY = (
     "camera=(), microphone=(), geolocation=(), payment=(), clipboard-read=(), "
     "usb=(), midi=(), serial=(), display-capture=(), accelerometer=(), "
     "gyroscope=(), magnetometer=(), idle-detection=(), screen-wake-lock=(), "
-    "browsing-topics=(), interest-cohort=()"
+    "browsing-topics=()"
 )
-
-GAMES = ("blockfall", "klondike", "pacman", "pyramid", "word-puzzle")
-
-
-def game_for_path(path):
-    """Game id if `path` is under /games/<id>/, else None."""
-    match = re.match(r"^/games/([^/]+)(/|$)", path)
-    if not match:
-        return None
-    game = match.group(1)
-    return game if game in GAMES else None
 
 
 def for_path(path):
@@ -85,10 +61,8 @@ def for_path(path):
         "X-Robots-Tag": "noindex, nofollow",
         "Cross-Origin-Opener-Policy": "same-origin",
         "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Frame-Options": "SAMEORIGIN",
     }
-
-    # This app's test page frames the game. GitHub Pages sends no framing header.
-    headers["X-Frame-Options"] = "SAMEORIGIN"
 
     headers.update(DEV_OVERRIDES)
     return headers

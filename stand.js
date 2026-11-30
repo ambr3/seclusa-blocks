@@ -1,11 +1,10 @@
 /*
  * Menu for a standalone Seclusa game.
  *
- * The collection launcher used to own Theme, Sound, How to play, About and
- * Fullscreen. This file is that menu for one game. Copy text comes from
- * stand-help.js (window.STAND_COPY). Preferences stay on the same ssc. keys
- * the games already read, and a storage event is dispatched in this document
- * so a game that only listens for other-tab writes still hears the change.
+ * Theme, Sound, How to play, About, Data, and Fullscreen live here.
+ * Copy text comes from stand-help.js (window.STAND_COPY). Preferences stay
+ * on the shared ssc./blockfall- keys, and a storage event is dispatched in
+ * this document so listeners hear same-document writes too.
  */
 (function () {
     "use strict";
@@ -51,14 +50,15 @@
         } catch (err) {
             /* older browsers */
         }
-        if (window.SeclusaGameTheme && typeof window.SeclusaGameTheme.apply === "function") {
+        if ((key === KEY_NIGHT || key === KEY_PALETTE)
+            && window.SeclusaGameTheme && typeof window.SeclusaGameTheme.apply === "function") {
             window.SeclusaGameTheme.apply();
         }
     }
 
     function soundSpecs() {
         if (copy.sounds && copy.sounds.length) return copy.sounds;
-        return [{ label: "Sounds", key: KEY_SOUND }];
+        return [{ label: "All sound", key: KEY_SOUND }];
     }
 
     function soundIsOn(spec) {
@@ -76,6 +76,11 @@
     }
 
     function clearAppData() {
+        try {
+            window.dispatchEvent(new Event("blocks-clear-data"));
+        } catch (err) {
+            /* ignore */
+        }
         var keys = APP_KEYS.slice();
         soundSpecs().forEach(function (spec) {
             if (spec.key && keys.indexOf(spec.key) < 0) keys.push(spec.key);
@@ -107,12 +112,17 @@
 
     var sheet = null;
     var scrim = null;
+    var triggerBtn = null;
 
     function close() {
+        var wasOpen = !!sheet;
         if (sheet) sheet.remove();
         if (scrim) scrim.remove();
         sheet = null;
         scrim = null;
+        if (wasOpen && triggerBtn && typeof triggerBtn.focus === "function") {
+            triggerBtn.focus();
+        }
     }
 
     function open() {
@@ -120,10 +130,17 @@
             close();
             return;
         }
+        try {
+            window.dispatchEvent(new Event("blocks-menu-open"));
+        } catch (err) {
+            /* ignore */
+        }
+
         scrim = el("div", "stand-scrim");
         scrim.addEventListener("click", close);
         sheet = el("div", "stand-sheet");
         sheet.setAttribute("role", "dialog");
+        sheet.setAttribute("aria-modal", "true");
         sheet.setAttribute("aria-label", "App settings");
 
         var closeBtn = el("button", "stand-close", "Close");
@@ -134,26 +151,37 @@
         sheet.appendChild(el("h2", null, "Sounds"));
         var soundRow = el("div", "stand-row");
         soundSpecs().forEach(function (spec) {
-            var on = soundIsOn(spec);
-            soundRow.appendChild(choice(spec.label + (on ? " on" : " off"), on, function () {
-                write(spec.key, soundStored(spec, !on));
-                close();
-                open();
-            }));
+            var btn = choice("", false, function () {
+                var next = !soundIsOn(spec);
+                write(spec.key, soundStored(spec, next));
+                btn.textContent = spec.label + (next ? " on" : " off");
+                btn.setAttribute("aria-pressed", next ? "true" : "false");
+            });
+            var initial = soundIsOn(spec);
+            btn.textContent = spec.label + (initial ? " on" : " off");
+            btn.setAttribute("aria-pressed", initial ? "true" : "false");
+            soundRow.appendChild(btn);
         });
         sheet.appendChild(soundRow);
 
         sheet.appendChild(el("h2", null, "Theme"));
-        var night = read(KEY_NIGHT, "system");
         var nightRow = el("div", "stand-row");
+        var nightButtons = [];
+        var syncNightButtons = function (activeMode) {
+            nightButtons.forEach(function (entry) {
+                entry.btn.setAttribute("aria-pressed", entry.mode === activeMode ? "true" : "false");
+            });
+        };
         NIGHTS.forEach(function (mode) {
             var label = mode.charAt(0).toUpperCase() + mode.slice(1);
-            nightRow.appendChild(choice(label, night === mode, function () {
+            var btn = choice(label, false, function () {
                 write(KEY_NIGHT, mode);
-                close();
-                open();
-            }));
+                syncNightButtons(mode);
+            });
+            nightButtons.push({ mode: mode, btn: btn });
+            nightRow.appendChild(btn);
         });
+        syncNightButtons(read(KEY_NIGHT, "system"));
         sheet.appendChild(nightRow);
 
         sheet.appendChild(el("h2", null, "How to play"));
@@ -192,21 +220,19 @@
 
         document.body.appendChild(scrim);
         document.body.appendChild(sheet);
+        closeBtn.focus();
     }
 
     function boot() {
-        var button = el("button", "stand-more", "App settings");
-        button.type = "button";
-        button.setAttribute("aria-label", "App settings");
-        if (copy.corner) button.setAttribute("data-corner", copy.corner);
-        button.addEventListener("click", open);
-        document.body.appendChild(button);
+        triggerBtn = el("button", "stand-more", "App settings");
+        triggerBtn.type = "button";
+        triggerBtn.setAttribute("aria-label", "App settings");
+        if (copy.corner) triggerBtn.setAttribute("data-corner", copy.corner);
+        triggerBtn.addEventListener("click", open);
+        document.body.appendChild(triggerBtn);
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape") close();
         });
-        if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("./sw.js").catch(function () {});
-        }
     }
 
     if (document.readyState === "loading") {

@@ -1,15 +1,5 @@
 /*
- * Seclusa Games — card engine test runner.
- *
- * PORT TO JAVASCRIPT (plain ES modules, no build step, run directly by the browser).
- *
- * A ~120 line stand-in for the `describe`/`it`/`expect` trio the TypeScript port used with
- * vitest. There is no test runner in this app by design, so the suites below load the real
- * engine and assert against real behaviour in a real browser, print pass/fail to the page
- * and set `document.title` to a summary.
- *
- * Derived from the vitest suites in `Solitaire/pwa/test/`; test names are kept identical
- * where they already existed.
+ * Seclusa Blocks — browser ES-module test runner.
  */
 
 const suites = [];
@@ -140,13 +130,6 @@ export async function runAll(filter) {
             try {
                 for (const fn of suite.before) await fn();
                 await test.fn();
-                for (const fn of suite.after) {
-                    try {
-                        await fn();
-                    } catch {
-                        /* a failing teardown must not mask the result */
-                    }
-                }
                 passed++;
                 results.push({ suite: suite.name, name: test.name, ok: true, ms: performance.now() - t0 });
             } catch (err) {
@@ -158,6 +141,14 @@ export async function runAll(filter) {
                     error: err && err.message ? err.message : String(err),
                     ms: performance.now() - t0,
                 });
+            } finally {
+                for (const fn of suite.after) {
+                    try {
+                        await fn();
+                    } catch {
+                        /* a failing teardown must not mask the result */
+                    }
+                }
             }
         }
     }

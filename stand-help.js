@@ -1,12 +1,9 @@
 window.STAND_COPY = {
-  "name": "Seclusa Blocks",
-  "source": "https://github.com/ambr3/seclusa-blocks",
   "corner": "right",
-  "sound": true,
   "sounds": [
-    { "label": "Sound", "key": "ssc.pref_key_sound_enabled" },
+    { "label": "All sound", "key": "ssc.pref_key_sound_enabled" },
     { "label": "Music", "key": "blockfall-music-muted", "on": "false", "off": "true", "defaultOn": false },
-    { "label": "Sounds", "key": "blockfall-sfx-muted", "on": "false", "off": "true" }
+    { "label": "Effects", "key": "blockfall-sfx-muted", "on": "false", "off": "true" }
   ],
   "rules": [
     "Stack tools in the vault. A row clears only when every cell in it is full.",

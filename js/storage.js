@@ -4,12 +4,15 @@ import {
     RUN_SAVE_VERSION,
     ROWS,
     COLS,
-    WALL,
     VAULT_METER_MAX,
     STREAK_METER_MAX,
     BAG_HISTORY
 } from './constants.js';
-import { PIECE_CATALOG, pieceFromIndex } from './pieces.js';
+import { validPosition } from './board.js';
+import { PIECE_CATALOG, pieceFromIndex, newPieceAt } from './pieces.js';
+
+const MAX_SAVE_CHARS = 16384;
+const MAX_SCORE = 1e9;
 
 export function safeGet(key) {
     try {
@@ -29,12 +32,14 @@ export function safeSet(key, value) {
 
 export function loadBestScore() {
     const raw = safeGet(BEST_SCORE_KEY);
-    const n = raw != null ? parseInt(raw, 10) : 0;
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    if (raw == null || raw.length > 16) return 0;
+    const n = parseInt(raw, 10);
+    return Number.isSafeInteger(n) && n > 0 ? Math.min(n, MAX_SCORE) : 0;
 }
 
 export function saveBestScore(value) {
-    safeSet(BEST_SCORE_KEY, String(value));
+    const n = Number.isFinite(value) ? Math.max(0, Math.min(MAX_SCORE, Math.floor(value))) : 0;
+    safeSet(BEST_SCORE_KEY, String(n));
 }
 
 export function clearRun() {
@@ -50,6 +55,7 @@ export function saveRun(game) {
         board: game.board.map((row) => row.slice()),
         current: game.current ? {
             pieceIdx: game.current.pieceIdx,
+            rot: game.current.rot || 0,
             x: game.current.x,
             y: game.current.y
         } : null,
@@ -75,6 +81,14 @@ export function restoreRun() {
     const raw = safeGet(RUN_KEY);
     if (!raw) return null;
 
+    const bad = (msg) => {
+        console.warn('Blockfall: discarded saved run —', msg);
+        clearRun();
+        return null;
+    };
+
+    if (raw.length > MAX_SAVE_CHARS) return bad('size');
+
     let data;
     try {
         data = JSON.parse(raw);
@@ -82,12 +96,6 @@ export function restoreRun() {
         clearRun();
         return null;
     }
-
-    const bad = (msg) => {
-        console.warn('Blockfall: discarded saved run —', msg);
-        clearRun();
-        return null;
-    };
 
     if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('not an object');
     if (data.v !== RUN_SAVE_VERSION) return bad('version ' + data.v);
@@ -101,30 +109,40 @@ export function restoreRun() {
         for (let c = 0; c < COLS; c++) {
             const v = row[c];
             if (!Number.isInteger(v)) return bad('board cell');
-            if (v < WALL || v > PIECE_CATALOG.length) return bad('board cell range');
+            if (v < 0 || v > PIECE_CATALOG.length) return bad('board cell range');
             cells.push(v);
         }
         board.push(cells);
     }
 
-    const inPieceRange = (d) => d && Number.isInteger(d.pieceIdx) &&
+    const inPieceRange = (d) => d && typeof d === 'object' &&
+        Number.isInteger(d.pieceIdx) &&
         d.pieceIdx >= 0 && d.pieceIdx < PIECE_CATALOG.length &&
+        (d.rot === undefined || (Number.isInteger(d.rot) && d.rot >= 0 && d.rot <= 3)) &&
         Number.isInteger(d.x) && Number.isInteger(d.y) &&
         d.x >= -4 && d.x <= COLS + 4 && d.y >= -4 && d.y <= ROWS + 4;
 
     if (!inPieceRange(data.current)) return bad('current piece');
+    const current = pieceFromIndex(
+        data.current.pieceIdx,
+        data.current.x,
+        data.current.y,
+        data.current.rot || 0
+    );
+    if (!current || !validPosition(board, current)) return bad('current position');
+
     if (!Number.isInteger(data.nextIdx) || data.nextIdx < 0 || data.nextIdx >= PIECE_CATALOG.length) {
         return bad('next piece');
     }
 
-    const num = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
-    if (!num(data.score, 0, 1e9)) return bad('score');
-    if (!num(data.level, 1, 100)) return bad('level');
-    if (!num(data.startLevel, 1, 100)) return bad('startLevel');
-    if (!num(data.lines, 0, 1e6)) return bad('lines');
-    if (!num(data.vaultMeter, 0, VAULT_METER_MAX)) return bad('vaultMeter');
-    if (!num(data.lineStreak, 0, STREAK_METER_MAX)) return bad('lineStreak');
-    if (!num(data.easySpawnsLeft, 0, 8)) return bad('easySpawnsLeft');
+    const intInRange = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    if (!intInRange(data.score, 0, MAX_SCORE)) return bad('score');
+    if (!intInRange(data.level, 1, 100)) return bad('level');
+    if (!intInRange(data.startLevel, 1, 100)) return bad('startLevel');
+    if (!intInRange(data.lines, 0, 1e6)) return bad('lines');
+    if (!intInRange(data.vaultMeter, 0, VAULT_METER_MAX - 1)) return bad('vaultMeter');
+    if (!intInRange(data.lineStreak, 0, STREAK_METER_MAX)) return bad('lineStreak');
+    if (!intInRange(data.easySpawnsLeft, 0, 8)) return bad('easySpawnsLeft');
 
     const idxList = (v, maxLen) => Array.isArray(v) && v.length <= maxLen &&
         v.every((n) => Number.isInteger(n) && n >= 0 && n < PIECE_CATALOG.length);
@@ -138,8 +156,8 @@ export function restoreRun() {
 
     return {
         board,
-        current: pieceFromIndex(data.current.pieceIdx, data.current.x, data.current.y),
-        next: pieceFromIndex(data.nextIdx, 0, 0),
+        current,
+        next: newPieceAt(data.nextIdx),
         score: data.score,
         level: data.level,
         startLevel: data.startLevel,

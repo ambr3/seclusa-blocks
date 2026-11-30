@@ -1,20 +1,20 @@
 import { COLS, BAG_HISTORY } from './constants.js';
 
 export const PIECE_CATALOG = [
-    { id: 'spark', name: 'Spark', weight: 2, hard: 1, shape: [[1]] },
-    { id: 'bolt',  name: 'Bolt',  weight: 4, hard: 1, shape: [[1, 1]] },
-    { id: 'rail',  name: 'Rail',  weight: 4, hard: 2, shape: [[1, 1, 1]] },
-    { id: 'knee',  name: 'Knee',  weight: 4, hard: 2, shape: [[1, 0], [1, 1]] },
-    { id: 'wing',  name: 'Wing',  weight: 4, hard: 2, shape: [[1, 1], [0, 1]] },
-    { id: 'seal',  name: 'Seal',  weight: 3, hard: 2, shape: [[1, 1], [1, 1]] },
-    { id: 'hook',  name: 'Hook',  weight: 3, hard: 5, shape: [[0, 1, 0], [1, 1, 1], [1, 0, 0]] },
-    { id: 'star',  name: 'Star',  weight: 3, hard: 5, shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0]] },
-    { id: 'cup',   name: 'Cup',   weight: 3, hard: 5, shape: [[1, 0, 1], [1, 1, 1]] },
-    { id: 'gate',  name: 'Gate',  weight: 3, hard: 6, shape: [[1, 0, 1], [1, 1, 1], [1, 0, 0]] },
-    { id: 'spike', name: 'Spike', weight: 2, hard: 7, shape: [[0, 1], [0, 1], [0, 1], [1, 1]] },
-    { id: 'key',   name: 'Key',   weight: 2, hard: 8, shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] },
-    { id: 'vault', name: 'Vault', weight: 1, hard: 9, shape: [[1, 1, 1], [1, 1, 1]] },
-    { id: 'beam',  name: 'Beam',  weight: 2, hard: 4, shape: [[1, 1, 1, 1, 1]] }
+    { name: 'Spark', weight: 2, hard: 1, shape: [[1]] },
+    { name: 'Bolt',  weight: 4, hard: 1, shape: [[1, 1]] },
+    { name: 'Rail',  weight: 4, hard: 2, shape: [[1, 1, 1]] },
+    { name: 'Knee',  weight: 4, hard: 2, shape: [[1, 0], [1, 1]] },
+    { name: 'Wing',  weight: 4, hard: 2, shape: [[1, 1], [0, 1]] },
+    { name: 'Seal',  weight: 3, hard: 2, shape: [[1, 1], [1, 1]] },
+    { name: 'Hook',  weight: 3, hard: 5, shape: [[0, 1, 0], [1, 1, 1], [1, 0, 0]] },
+    { name: 'Star',  weight: 3, hard: 5, shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0]] },
+    { name: 'Cup',   weight: 3, hard: 5, shape: [[1, 0, 1], [1, 1, 1]] },
+    { name: 'Gate',  weight: 3, hard: 6, shape: [[1, 0, 1], [1, 1, 1], [1, 0, 0]] },
+    { name: 'Spike', weight: 2, hard: 7, shape: [[0, 1], [0, 1], [0, 1], [1, 1]] },
+    { name: 'Key',   weight: 2, hard: 8, shape: [[0, 1, 0], [1, 1, 1], [0, 1, 0], [0, 1, 0]] },
+    { name: 'Vault', weight: 1, hard: 9, shape: [[1, 1, 1], [1, 1, 1]] },
+    { name: 'Beam',  weight: 2, hard: 4, shape: [[1, 1, 1, 1, 1]] }
 ];
 
 export const EASY_SHAPE_IDX = PIECE_CATALOG
@@ -43,16 +43,33 @@ export function pieceBagCount(piece, level) {
     return Math.max(1, Math.round(piece.weight * scale));
 }
 
-export function pieceFromIndex(pieceIdx, x, y) {
+export function rotateShapeCW(shape, turns = 1) {
+    let out = shape.map((row) => [...row]);
+    const steps = ((turns % 4) + 4) % 4;
+    for (let t = 0; t < steps; t++) {
+        const rows = out.length;
+        const cols = out[0].length;
+        const next = Array.from({ length: cols }, () => Array(rows).fill(0));
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                next[c][rows - 1 - r] = out[r][c];
+            }
+        }
+        out = next;
+    }
+    return out;
+}
+
+export function pieceFromIndex(pieceIdx, x, y, rot = 0) {
     const def = PIECE_CATALOG[pieceIdx];
     if (!def) return null;
+    const normRot = ((rot % 4) + 4) % 4;
     return {
-        shape: def.shape.map((row) => [...row]),
+        shape: rotateShapeCW(def.shape, normRot),
         color: pieceIdx + 1,
         pieceIdx,
-        id: def.id,
         name: def.name,
-        special: def.special || null,
+        rot: normRot,
         x,
         y
     };
@@ -60,14 +77,14 @@ export function pieceFromIndex(pieceIdx, x, y) {
 
 export function newPieceAt(pieceIdx) {
     const def = PIECE_CATALOG[pieceIdx];
+    if (!def) return null;
     const shape = def.shape.map((row) => [...row]);
     return {
         shape,
         color: pieceIdx + 1,
         pieceIdx,
-        id: def.id,
         name: def.name,
-        special: def.special || null,
+        rot: 0,
         x: Math.floor((COLS - shape[0].length) / 2),
         y: 0
     };
