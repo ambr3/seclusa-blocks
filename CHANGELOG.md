@@ -2,6 +2,11 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.1.3
+
+### Changed
+- Simplified README in plain English and added hobbyist/AI disclaimer.
+
 ## 0.1.2
 
 ### Fixed
