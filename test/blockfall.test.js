@@ -43,7 +43,7 @@ function restoreStorage() {
     }
 }
 
-describe('Blocks board — Tetris clear/collapse', () => {
+describe('Blocks board — full-row clear/collapse', () => {
     it('finds only completely filled playable rows', () => {
         const board = createEmptyBoard();
         fillRow(board, ROWS - 1, 2);

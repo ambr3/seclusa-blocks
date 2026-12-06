@@ -1,21 +1,26 @@
 window.STAND_COPY = {
-  "corner": "right",
   "sounds": [
     { "label": "All sound", "key": "ssc.pref_key_sound_enabled" },
     { "label": "Music", "key": "blockfall-music-muted", "on": "false", "off": "true", "defaultOn": false },
     { "label": "Effects", "key": "blockfall-sfx-muted", "on": "false", "off": "true" }
   ],
   "rules": [
-    "Stack tools in the vault. A row clears only when every cell in it is full.",
-    "Fourteen named tools on a 9\u00d716 vault. LINE clears a full row. QUAD is four rows in one lock.",
-    "Streak: consecutive locks that clear a line raise the meter, up to \u00d72.0.",
-    "Vault: each cleared line fills the meter; a score bonus at 10.",
-    "Pressure starts at the slider you pick (1 easy to 100 hard) and climbs every 8 lines.",
-    "Right or Left puts the pad on that side. Keyboard: arrows move, up rotates, down soft-drops, space hard-drops, P pauses.",
-    "On a touchscreen: swipe to move, tap to rotate, swipe down to soft-drop."
+    "Stack 14 named tools inside the 9×16 vault. Only full rows clear.",
+    "QUAD clears four rows in one lock for a heavy score bonus.",
+    "Streak climbs on consecutive clearing locks, boosting score up to ×2.0.",
+    "Vault charges on every cleared line and pays a bonus at 10.",
+    "Pressure starts at your chosen slider level (1–100) and rises every 8 lines.",
+    "Touch: swipe horizontally to move, tap or swipe up to rotate, swipe down to soft-drop."
+  ],
+  "keys": [
+    { "action": "Move", "caps": ["←", "→"] },
+    { "action": "Rotate", "caps": ["↑"] },
+    { "action": "Soft drop", "caps": ["↓"] },
+    { "action": "Hard drop", "caps": ["Space"] },
+    { "action": "Pause", "caps": ["P"] }
   ],
   "about": [
-    "A falling-block puzzle. Scores and settings stay on this device. No account, no ads, nothing sent anywhere.",
-    "GPL-3.0."
+    "Privacy-first falling-block puzzle. Scores and settings stay on this device — no accounts, no ads, no network calls.",
+    "Open source under GPL-3.0."
   ]
 };

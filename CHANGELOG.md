@@ -2,6 +2,15 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.1.5
+
+### Changed
+- Redesigned the app shell, HUD, overlays, and touch controls in a Modern Arcade cabinet layout over the Seclusa orange-lines background in both Dark and Light themes.
+- Replaced the floating top-right settings pill with an integrated SVG topbar, in-flow footer, and centered **App settings** dialog (Theme segmented control, audio toggles, Left/Right pad toggle, fullscreen, How to play, and Clear local data).
+- Upgraded the playfield and Next preview to `devicePixelRatio`-scaled rendering with flat matte technical square tiles, bolder color-blind geometric glyphs, drop-column guide beam, hard-drop trail, lock-delay rim pulse, and animated clear sweeps/sparks.
+- Improved responsive desktop 3-column rails, mobile portrait HUD, and touch landscape playfield height, plus reliable `.is-pressed` hardware keycap feedback.
+- Reworded code comments, test suite description, and changelog wording to plain full-row clear terminology.
+
 ## 0.1.4
 
 ### Fixed
@@ -52,7 +61,7 @@ All notable changes to **Seclusa Blocks**.
 - Preferred Pressure stored separately from a resumed run’s level
 
 ### Changed
-- **Tetris-only board rules:** full rows collapse in one pass; SEAL / column-pack removed; Vault tracks lines; `RUN_SAVE_VERSION = 2`; modules under `js/`
+- **Full-row board rules:** full rows collapse in one pass; SEAL / column-pack removed; Vault tracks lines; `RUN_SAVE_VERSION = 2`; modules under `js/`
 - Pause **Restart** label is **New game** (returns to start so Pressure can be set)
 
 ### Fixed

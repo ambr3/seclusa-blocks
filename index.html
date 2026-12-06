@@ -31,127 +31,295 @@
     <link rel="stylesheet" href="seclusa-base.css">
     <link rel="stylesheet" href="mono.css">
     <link rel="stylesheet" href="style.css">
-    <meta name="version" content="0.1.4">
+    <meta name="version" content="0.1.5">
     <link rel="stylesheet" href="stand.css">
 </head>
 <body>
     <noscript>
         <p class="noscript-note">JavaScript is required to play Seclusa Blocks. Everything runs locally in your browser.</p>
     </noscript>
-    <div class="game-container">
-        <header class="hud">
-            <div class="hud-stats">
-                <div class="stat">
-                    <span class="stat-k">Score</span>
-                    <span class="stat-v" id="scoreDisplay">0</span>
-                    <span class="stat-s">Best <span id="bestDisplay">0</span> · <span id="linesDisplay">0</span> lines</span>
-                </div>
-                <div class="stat">
-                    <span class="stat-k">Vault · P<span id="levelDisplay">1</span></span>
-                    <span class="stat-v" id="vaultDisplay">0/10</span>
-                    <div class="streak-meter vault-meter" aria-hidden="true">
-                        <div class="streak-meter-fill" id="vaultMeterFill"></div>
-                    </div>
-                </div>
-                <div class="stat stat-streak" id="streakBox">
-                    <span class="stat-k">Streak</span>
-                    <span class="stat-v" id="streakDisplay">—</span>
-                    <div class="streak-meter" aria-hidden="true">
-                        <div class="streak-meter-fill" id="streakMeterFill"></div>
-                    </div>
-                </div>
-                <div class="stat stat-next">
-                    <span class="stat-k">Next <span class="next-piece-name" id="nextPieceName">—</span></span>
-                    <canvas id="nextCanvas" width="100" height="100"></canvas>
-                </div>
+
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect class="mark-tile" x="2" y="2" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-tile" x="2" y="13.5" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-tile" x="13.5" y="13.5" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-accent" x="13.5" y="2" width="8.5" height="8.5" rx="2" />
+                </svg>
+                <span class="brand-name"><span class="brand-seclusa">Seclusa</span> Blocks</span>
             </div>
-            <div class="hud-actions">
-                <button class="icon-btn" id="musicBtn" title="Music off" type="button" aria-label="Music">🎵</button>
-                <button class="icon-btn" id="sfxBtn" title="Effects on" type="button" aria-label="Effects">🔊</button>
-                <button class="icon-btn" id="pauseBtn" title="Pause" type="button" aria-label="Pause">⏸</button>
+
+            <div class="topbar-actions">
+                <button class="icon-btn" id="musicBtn" title="Music off" type="button" aria-label="Music" aria-pressed="false">
+                    <svg class="ico ico-on" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 18V6l11-2v12" />
+                        <circle cx="6.5" cy="18" r="2.5" />
+                        <circle cx="17.5" cy="16" r="2.5" />
+                    </svg>
+                    <svg class="ico ico-off" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 18V9.5M14.5 5.1L20 4v10" />
+                        <circle cx="6.5" cy="18" r="2.5" />
+                        <path d="M3 3l18 18" />
+                    </svg>
+                </button>
+                <button class="icon-btn" id="sfxBtn" title="Effects on" type="button" aria-label="Effects" aria-pressed="true">
+                    <svg class="ico ico-on" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+                    </svg>
+                    <svg class="ico ico-off" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                        <path d="M16 9l6 6M22 9l-6 6" />
+                    </svg>
+                </button>
+                <button class="icon-btn" id="pauseBtn" title="Pause" type="button" aria-label="Pause" data-paused="false">
+                    <svg class="ico ico-pause" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="6" y="4" width="4" height="16" rx="1.2" />
+                        <rect x="14" y="4" width="4" height="16" rx="1.2" />
+                    </svg>
+                    <svg class="ico ico-play" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 4.5l12.5 7.5L7 19.5V4.5z" />
+                    </svg>
+                </button>
+                <button class="icon-btn icon-btn-settings" id="settingsBtn" title="App settings" type="button" aria-label="App settings" aria-haspopup="dialog">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16" />
+                        <circle cx="9" cy="6" r="2.2" class="ico-fill" />
+                        <circle cx="15" cy="12" r="2.2" class="ico-fill" />
+                        <circle cx="10" cy="18" r="2.2" class="ico-fill" />
+                    </svg>
+                </button>
             </div>
         </header>
 
-        <div class="board-panel">
-            <div class="game-board vault-frame" id="gameBoard">
-                <canvas id="gameCanvas"></canvas>
-                <div class="board-toast hidden" id="boardToast" aria-live="polite" aria-atomic="true"></div>
-                <div class="overlay" id="startOverlay">
-                    <div class="overlay-panel">
-                        <p class="start-rules"><span class="rule-chip">Full rows only</span><span class="rule-chip">Quad bonus</span></p>
-                        <p class="start-hint">Fill whole rows to clear · Vault bonus at 10</p>
-                        <p class="control-hint swipe-hint">Swipe · ▼ soft · ⬇ hard</p>
-                        <p class="control-hint control-hint-keyboard">Arrows · Space · P</p>
-                        <label class="diff-control" for="diffSlider">
-                            <span class="diff-head">
-                                <span>Pressure <strong id="diffValue">1</strong></span>
-                                <span class="diff-hint" id="diffHint">Easy</span>
-                            </span>
-                            <input type="range" id="diffSlider" min="1" max="100" value="1" step="1"
-                                aria-valuemin="1" aria-valuemax="100" aria-valuenow="1"
-                                aria-label="Starting pressure 1 easy to 100 hard">
-                            <span class="diff-ends" aria-hidden="true"><span>1 Easy</span><span>100 Hard</span></span>
-                        </label>
-                        <div class="hand-toggle" role="group" aria-label="Handedness">
-                            <button class="btn btn-secondary hand-btn" id="handLeftBtn" type="button" aria-pressed="false">Left hand</button>
-                            <button class="btn btn-secondary hand-btn" id="handRightBtn" type="button" aria-pressed="true">Right hand</button>
-                        </div>
-                        <button class="btn btn-primary hidden" id="continueBtn" type="button">Continue</button>
-                        <button class="btn btn-primary" id="startBtn" type="button">Start</button>
-                    </div>
+        <main class="game-container game-stage" id="gameStage">
+            <section class="panel stat-card card-score" aria-label="Score">
+                <div class="card-head">
+                    <span class="stat-k">Score</span>
+                    <span class="pressure-pill" id="pressureBadge" data-tier="easy">
+                        <span class="pressure-code">P<span id="levelDisplay">1</span></span>
+                        <span class="pressure-tier" id="pressureTier">Easy</span>
+                    </span>
                 </div>
-                <div class="overlay hidden" id="pauseOverlay">
-                    <div class="overlay-panel">
-                        <h2>Paused</h2>
-                        <div class="hand-toggle" role="group" aria-label="Handedness">
-                            <button class="btn btn-secondary hand-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Left hand</button>
-                            <button class="btn btn-secondary hand-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Right hand</button>
-                        </div>
-                        <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
-                        <button class="btn btn-secondary" id="restartFromPause" type="button">New game</button>
-                    </div>
+                <div class="stat-v stat-v-hero" id="scoreDisplay">0</div>
+                <div class="stat-s stat-meta">
+                    <span class="meta-pair meta-best"><span class="meta-k">Best</span> <strong id="bestDisplay">—</strong></span>
+                    <span class="meta-pair meta-lines"><span class="meta-k">Lines</span> <strong id="linesDisplay">0</strong></span>
                 </div>
-                <div class="overlay hidden" id="gameOverOverlay">
-                    <div class="overlay-panel">
-                        <h2>Game Over</h2>
-                        <p class="overlay-stat">Score <span id="finalScore">0</span></p>
-                        <p class="overlay-stat">Best <span id="finalBest">0</span></p>
-                        <p class="overlay-new-best hidden" id="newBestBanner">New best!</p>
-                        <p class="overlay-stat overlay-stat-dim">Lines <span id="finalLines">0</span> · Pressure <span id="finalLevel">1</span></p>
-                        <button class="btn btn-primary" id="retryBtn" type="button">Play Again</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+            </section>
 
-        <button class="dpad-btn hard-drop" id="hardDropBtn" type="button" aria-label="Hard drop">⬇</button>
-        <div class="controls-main" id="controlsMain">
-            <button class="rotate-btn" id="rotateBtn" type="button" aria-label="Rotate">↻</button>
-            <div class="dpad">
-                <button class="dpad-btn" id="leftBtn" type="button" aria-label="Left">◀</button>
-                <button class="dpad-btn" id="downBtn" type="button" aria-label="Soft drop">▼</button>
-                <button class="dpad-btn" id="rightBtn" type="button" aria-label="Right">▶</button>
+            <section class="panel stat-card card-vault" id="vaultBox" aria-label="Vault progress">
+                <div class="card-head">
+                    <span class="stat-k">Vault</span>
+                    <span class="stat-v stat-v-sm" id="vaultDisplay">0/10</span>
+                </div>
+                <div class="arcade-meter vault-meter" aria-hidden="true">
+                    <div class="arcade-meter-fill" id="vaultMeterFill"></div>
+                </div>
+                <span class="stat-foot">Bonus every 10 lines</span>
+            </section>
+
+            <aside class="panel key-legend" aria-label="Keyboard controls">
+                <div class="card-head">
+                    <span class="stat-k">Controls</span>
+                </div>
+                <ul class="key-list">
+                    <li><span class="key-label">Move</span><span class="key-caps"><kbd>←</kbd><kbd>→</kbd></span></li>
+                    <li><span class="key-label">Rotate</span><span class="key-caps"><kbd>↑</kbd></span></li>
+                    <li><span class="key-label">Soft drop</span><span class="key-caps"><kbd>↓</kbd></span></li>
+                    <li><span class="key-label">Hard drop</span><span class="key-caps"><kbd>Space</kbd></span></li>
+                    <li><span class="key-label">Pause</span><span class="key-caps"><kbd>P</kbd></span></li>
+                </ul>
+            </aside>
+
+            <section class="board-panel" aria-label="Playfield">
+                <div class="game-board vault-frame" id="gameBoard">
+                    <canvas id="gameCanvas"></canvas>
+                    <div class="board-toast hidden" id="boardToast" aria-live="polite" aria-atomic="true"></div>
+
+                    <div class="overlay" id="startOverlay">
+                        <div class="overlay-panel overlay-start">
+                            <div class="overlay-header">
+                                <span class="overlay-kicker">9×16 Vault</span>
+                                <h2>Seclusa Blocks</h2>
+                                <p class="start-hint">Full rows clear · Quad bonus · Vault at 10</p>
+                            </div>
+
+                            <div class="overlay-body">
+                                <label class="diff-control" for="diffSlider">
+                                    <span class="diff-head">
+                                        <span class="diff-title">Pressure</span>
+                                        <span class="diff-readout">
+                                            <strong id="diffValue">1</strong>
+                                            <span class="diff-hint" id="diffHint" data-tier="easy">Easy</span>
+                                        </span>
+                                    </span>
+                                    <input type="range" id="diffSlider" min="1" max="100" value="1" step="1"
+                                        aria-valuemin="1" aria-valuemax="100" aria-valuenow="1"
+                                        aria-label="Starting pressure 1 easy to 100 hard">
+                                    <span class="diff-ends" aria-hidden="true">
+                                        <span>1</span><span>25</span><span>50</span><span>75</span><span>100</span>
+                                    </span>
+                                </label>
+
+                                <div class="hand-toggle" role="group" aria-label="Touch pad side">
+                                    <button class="seg-btn hand-btn" id="handLeftBtn" type="button" aria-pressed="false">Left pad</button>
+                                    <button class="seg-btn hand-btn" id="handRightBtn" type="button" aria-pressed="true">Right pad</button>
+                                </div>
+                            </div>
+
+                            <div class="overlay-actions">
+                                <p class="continue-meta hidden" id="continueMeta"></p>
+                                <button class="btn btn-primary hidden" id="continueBtn" type="button">Continue</button>
+                                <button class="btn btn-primary" id="startBtn" type="button">Play</button>
+                                <p class="control-hint swipe-hint">Swipe move · Tap rotate · Down drop</p>
+                                <p class="control-hint control-hint-keyboard">Arrows · Space drop · P pause</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overlay hidden" id="pauseOverlay">
+                        <div class="overlay-panel overlay-pause">
+                            <div class="overlay-header">
+                                <span class="overlay-kicker">Run held</span>
+                                <h2>Paused</h2>
+                            </div>
+                            <div class="stat-grid stat-grid-3" aria-label="Current run">
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Score</span>
+                                    <strong id="pauseScore">0</strong>
+                                </div>
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Lines</span>
+                                    <strong id="pauseLines">0</strong>
+                                </div>
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Press.</span>
+                                    <strong id="pauseLevel">P1</strong>
+                                </div>
+                            </div>
+                            <div class="hand-toggle" role="group" aria-label="Touch pad side">
+                                <button class="seg-btn hand-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Left pad</button>
+                                <button class="seg-btn hand-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Right pad</button>
+                            </div>
+                            <div class="overlay-actions">
+                                <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
+                                <button class="btn btn-secondary" id="restartFromPause" type="button">New game</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overlay hidden" id="gameOverOverlay">
+                        <div class="overlay-panel overlay-gameover">
+                            <div class="overlay-header">
+                                <span class="overlay-new-best hidden" id="newBestBanner">New best</span>
+                                <h2>Game Over</h2>
+                            </div>
+                            <div class="final-score-block">
+                                <span class="final-score-k">Final Score</span>
+                                <strong class="final-score-v" id="finalScore">0</strong>
+                            </div>
+                            <div class="stat-grid stat-grid-3">
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Best</span>
+                                    <strong id="finalBest">0</strong>
+                                </div>
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Lines</span>
+                                    <strong id="finalLines">0</strong>
+                                </div>
+                                <div class="stat-pill">
+                                    <span class="stat-pill-k">Press.</span>
+                                    <strong id="finalLevel">1</strong>
+                                </div>
+                            </div>
+                            <div class="overlay-actions">
+                                <button class="btn btn-primary" id="retryBtn" type="button">Play Again</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel stat-card card-next stat-next" aria-label="Next piece">
+                <div class="card-head">
+                    <span class="stat-k">Next</span>
+                    <span class="next-piece-name" id="nextPieceName">—</span>
+                </div>
+                <div class="next-stage">
+                    <canvas id="nextCanvas" width="120" height="120"></canvas>
+                </div>
+            </section>
+
+            <section class="panel stat-card card-streak stat-streak" id="streakBox" aria-label="Streak multiplier">
+                <div class="card-head">
+                    <span class="stat-k">Streak</span>
+                    <span class="stat-v stat-v-sm" id="streakDisplay">—</span>
+                </div>
+                <div class="arcade-meter streak-meter" aria-hidden="true">
+                    <div class="arcade-meter-fill" id="streakMeterFill"></div>
+                </div>
+                <span class="stat-foot">Consecutive clears up to ×2.0</span>
+            </section>
+
+            <button class="pad-key dpad-btn hard-drop" id="hardDropBtn" type="button" aria-label="Hard drop">
+                <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 5l5 5 5-5" />
+                    <path d="M7 11l5 5 5-5" />
+                    <path d="M5 19.5h14" />
+                </svg>
+                <span class="pad-label" aria-hidden="true">Drop</span>
+            </button>
+
+            <div class="controls-main" id="controlsMain">
+                <button class="pad-key rotate-btn" id="rotateBtn" type="button" aria-label="Rotate">
+                    <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11a8 8 0 1 0-2.3 5.65" />
+                        <path d="M20 5v6h-6" />
+                    </svg>
+                    <span class="pad-label" aria-hidden="true">Rotate</span>
+                </button>
+                <div class="dpad">
+                    <button class="pad-key dpad-btn" id="leftBtn" type="button" aria-label="Left">
+                        <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M15 6l-6 6 6 6" />
+                        </svg>
+                    </button>
+                    <button class="pad-key dpad-btn" id="downBtn" type="button" aria-label="Soft drop">
+                        <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
+                    </button>
+                    <button class="pad-key dpad-btn" id="rightBtn" type="button" aria-label="Right">
+                        <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 6l6 6-6 6" />
+                        </svg>
+                    </button>
+                </div>
             </div>
-        </div>
+        </main>
+
+        <footer class="game-foot">
+            <p class="game-credits">
+                <a href="LICENSE.txt">GPL-3.0</a>
+                · <a href="https://github.com/ambr3/seclusa-blocks" target="_blank" rel="noopener noreferrer">Source</a>
+                · Made with <span class="heart" role="img" aria-label="love">&#10084;&#65039;</span>
+                <svg class="flag" viewBox="0 0 60 30" role="img" aria-label="United Kingdom">
+                    <clipPath id="game-uk-clip"><rect width="60" height="30" /></clipPath>
+                    <g clip-path="url(#game-uk-clip)">
+                        <rect width="60" height="30" fill="#012169" />
+                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" />
+                        <path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10" />
+                        <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6" />
+                    </g>
+                </svg>
+            </p>
+        </footer>
     </div>
-
-    <footer class="game-foot">
-        <p class="game-credits">
-            <a href="LICENSE.txt">GPL-3.0</a>
-            · <a href="https://github.com/ambr3/seclusa-blocks" target="_blank" rel="noopener noreferrer">Source</a>
-            · Made with <span class="heart" role="img" aria-label="love">&#10084;&#65039;</span>
-            <svg class="flag" viewBox="0 0 60 30" role="img" aria-label="United Kingdom">
-                <clipPath id="game-uk-clip"><rect width="60" height="30" /></clipPath>
-                <g clip-path="url(#game-uk-clip)">
-                    <rect width="60" height="30" fill="#012169" />
-                    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
-                    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" />
-                    <path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10" />
-                    <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6" />
-                </g>
-            </svg>
-        </p>
-    </footer>
 
     <script type="module" src="js/main.js"></script>
     <script src="stand-help.js"></script>

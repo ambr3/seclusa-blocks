@@ -3,7 +3,7 @@ import {
     LOCK_DELAY_EASY, LOCK_DELAY_HARD, MAX_LOCK_RESETS,
     BASE_DROP_MS, MIN_DROP_MS, LINES_PER_PRESSURE,
     QUAD_BONUS_ROWS, VAULT_METER_MAX, STREAK_METER_MAX,
-    CLEAR_TOAST_MS, JUICE_FLASH_MS, CLEAR_ANIM_MS,
+    CLEAR_TOAST_MS, JUICE_FLASH_MS, CLEAR_ANIM_MS, HARD_DROP_TRAIL_MS,
     DIFFICULTY_KEY, HAND_KEY, prefersReducedMotion
 } from './constants.js';
 import { safeGet, safeSet, loadBestScore, saveBestScore, saveRun, clearRun, restoreRun } from './storage.js';
@@ -23,6 +23,14 @@ function safeMatchMedia(query) {
     } catch (_) {
         return false;
     }
+}
+
+function pressureTierFor(level) {
+    if (level <= 15) return { label: 'Easy', tier: 'easy' };
+    if (level <= 40) return { label: 'Warm', tier: 'warm' };
+    if (level <= 70) return { label: 'Firm', tier: 'firm' };
+    if (level <= 90) return { label: 'Hard', tier: 'hard' };
+    return { label: 'Brutal', tier: 'brutal' };
 }
 
 export class Blockfall {
@@ -55,6 +63,7 @@ export class Blockfall {
         this.bagger.setLevel(this.level);
         this.juiceFlashUntil = 0;
         this.juiceFlashStrength = 0;
+        this.dropTrail = null;
         this.toastTimer = null;
         this.bestScore = loadBestScore();
         this.beatBestToasted = false;
@@ -78,6 +87,7 @@ export class Blockfall {
         this.syncDifficultyUI();
         this.syncHandUI();
         this.refreshBestDisplay();
+        this.syncPauseButton();
         this.updateDisplay();
 
         /*
@@ -104,11 +114,21 @@ export class Blockfall {
         this.continueAvailable = !!on;
         const cont = document.getElementById('continueBtn');
         const start = document.getElementById('startBtn');
+        const meta = document.getElementById('continueMeta');
         if (cont) cont.classList.toggle('hidden', !on);
         if (start) {
-            start.textContent = on ? 'New game' : 'Start';
+            start.textContent = on ? 'New game' : 'Play';
             start.classList.toggle('btn-secondary', !!on);
             start.classList.toggle('btn-primary', !on);
+        }
+        if (meta) {
+            if (on) {
+                meta.textContent = `Saved run · ${this.score.toLocaleString()} pts · P${this.level}`;
+                meta.classList.remove('hidden');
+            } else {
+                meta.textContent = '';
+                meta.classList.add('hidden');
+            }
         }
         if (!on) this.resumeSnapshot = null;
         this.syncDifficultyUI();
@@ -173,8 +193,8 @@ export class Blockfall {
         const bottom = Math.min(rect.bottom, viewBottom);
         const left = Math.max(rect.left, viewLeft);
         const right = Math.min(rect.right, viewRight);
-        const availW = Math.max(64, right - left - 8);
-        const availH = Math.max(64, bottom - top - 8);
+        const availW = Math.max(64, right - left - 18);
+        const availH = Math.max(64, bottom - top - 18);
         const byW = Math.floor(availW / COLS);
         const byH = Math.floor(availH / ROWS);
         return Math.max(MIN_BLOCK_SIZE, Math.min(MAX_BLOCK_SIZE, byW, byH));
@@ -191,7 +211,8 @@ export class Blockfall {
 
     resize() {
         const block = this.fitBlock();
-        if (block === this.block) {
+        const dprChanged = this.renderer.dpr !== this.renderer.getDpr();
+        if (block === this.block && !dprChanged) {
             this.renderer.draw(this);
             return;
         }
@@ -205,7 +226,7 @@ export class Blockfall {
         return validPosition(this.board, piece, ox, oy);
     }
 
-    /** Tetris-only lock: place piece, then full-row clears with row-shift gravity. */
+    /** Lock piece onto the vault, then run full-row clears with row-shift gravity. */
     lock() {
         if (!this.current || this.gameState !== 'playing' || this.isClearing) return;
 
@@ -248,6 +269,7 @@ export class Blockfall {
         );
         info.nextPressure = previewPressure;
         info.pressureUp = previewPressure > this.level;
+        this.renderer.spawnClearSparks(info.fullRowIndices);
         this.triggerClearJuice(info);
         this.updateDisplay();
         if (animMs === 0) this.finishClear();
@@ -373,10 +395,34 @@ export class Blockfall {
     hardDrop() {
         if (this.gameState !== 'playing' || !this.current || this.isClearing) return;
         this.audio.play('drop');
+        const fromY = this.current.y;
         let dropped = 0;
         while (this.validPosition(this.current, 0, 1)) {
             this.current.y++;
             dropped++;
+        }
+        if (dropped > 1 && !prefersReducedMotion()) {
+            let minCol = COLS;
+            let maxCol = -1;
+            for (let r = 0; r < this.current.shape.length; r++) {
+                for (let c = 0; c < this.current.shape[r].length; c++) {
+                    if (!this.current.shape[r][c]) continue;
+                    const gx = this.current.x + c;
+                    if (gx < minCol) minCol = gx;
+                    if (gx > maxCol) maxCol = gx;
+                }
+            }
+            if (maxCol >= minCol) {
+                this.dropTrail = {
+                    minCol,
+                    maxCol,
+                    fromY,
+                    toY: this.current.y,
+                    rows: this.current.shape.length,
+                    color: this.current.color,
+                    until: performance.now() + HARD_DROP_TRAIL_MS
+                };
+            }
         }
         this.score += dropped * 2;
         this.maybeBeatBest();
@@ -456,6 +502,8 @@ export class Blockfall {
         }
         this.releaseHolds();
         clearRun();
+        this.renderer.clearEffects();
+        this.dropTrail = null;
         this.board = createEmptyBoard();
         this.bagger = new PieceBag();
         this.score = 0;
@@ -475,6 +523,7 @@ export class Blockfall {
         this.clearAnimUntil = 0;
         this.beatBestToasted = false;
         this.runStartBest = this.bestScore;
+        document.querySelector('.card-score')?.classList.remove('best-active');
         this.syncDifficultyUI();
         this.dropInterval = this.dropSpeedForLevel(this.level);
         this.current = this.bagger.nextPiece();
@@ -483,6 +532,7 @@ export class Blockfall {
         this.updateDisplay();
         this.renderer.drawNext(this.next);
         this.gameState = 'playing';
+        this.syncPauseButton();
         this.lastDrop = performance.now();
         this.lastFrameTime = 0;
         if (!this.audio.musicMuted && !this.audio.masterMuted) this.audio.startMusic();
@@ -504,6 +554,7 @@ export class Blockfall {
         this.renderer.drawNext(this.next);
         this.renderer.draw(this);
         this.gameState = 'playing';
+        this.syncPauseButton();
         this.lastDrop = performance.now();
         this.lastFrameTime = 0;
         this.audio.init();
@@ -528,6 +579,15 @@ export class Blockfall {
         Array.from(this.holdStops).forEach((stop) => stop());
     }
 
+    syncPauseButton() {
+        const btn = document.getElementById('pauseBtn');
+        if (!btn) return;
+        const paused = this.gameState === 'paused';
+        btn.setAttribute('data-paused', paused ? 'true' : 'false');
+        btn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+        btn.title = paused ? 'Resume' : 'Pause';
+    }
+
     pause() {
         if (this.gameState !== 'playing') return;
         this.releaseHolds();
@@ -536,7 +596,14 @@ export class Blockfall {
         this.renderer.draw(this);
         saveRun(this);
         this.gameState = 'paused';
+        this.syncPauseButton();
         this.audio.stopMusic();
+        const pauseScore = document.getElementById('pauseScore');
+        const pauseLines = document.getElementById('pauseLines');
+        const pauseLevel = document.getElementById('pauseLevel');
+        if (pauseScore) pauseScore.textContent = this.score.toLocaleString();
+        if (pauseLines) pauseLines.textContent = String(this.lines);
+        if (pauseLevel) pauseLevel.textContent = `P${this.level}`;
         document.getElementById('pauseOverlay')?.classList.remove('hidden');
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
@@ -547,6 +614,7 @@ export class Blockfall {
     resume() {
         if (this.gameState !== 'paused') return;
         this.gameState = 'playing';
+        this.syncPauseButton();
         document.getElementById('pauseOverlay')?.classList.add('hidden');
         this.lastDrop = performance.now();
         this.lastFrameTime = 0;
@@ -557,6 +625,8 @@ export class Blockfall {
     gameOver() {
         this.releaseHolds();
         this.gameState = 'gameover';
+        this.syncPauseButton();
+        this.updateDisplay();
         this.audio.stopMusic();
         this.audio.play('gameover');
         clearRun();
@@ -583,9 +653,12 @@ export class Blockfall {
             saveBestScore(this.score);
             this.refreshBestDisplay();
         }
-        if (!this.beatBestToasted && this.runStartBest > 0 && this.score > this.runStartBest) {
-            this.beatBestToasted = true;
-            this.showBoardToast('NEW BEST!');
+        if (this.runStartBest > 0 && this.score > this.runStartBest) {
+            document.querySelector('.card-score')?.classList.add('best-active');
+            if (!this.beatBestToasted) {
+                this.beatBestToasted = true;
+                this.showBoardToast('NEW BEST!');
+            }
         }
     }
 
@@ -615,7 +688,7 @@ export class Blockfall {
         this.boardPopTimer = setTimeout(() => {
             board.classList.remove('clear-pop');
             this.boardPopTimer = null;
-        }, 380);
+        }, 340);
     }
 
     pulseStreakBox() {
@@ -651,10 +724,16 @@ export class Blockfall {
         const scoreEl = document.getElementById('scoreDisplay');
         const linesEl = document.getElementById('linesDisplay');
         const levelEl = document.getElementById('levelDisplay');
+        const tierEl = document.getElementById('pressureTier');
+        const badgeEl = document.getElementById('pressureBadge');
         const streakEl = document.getElementById('streakDisplay');
+        const tierInfo = pressureTierFor(this.level);
+
         if (scoreEl) scoreEl.textContent = this.score.toLocaleString();
         if (linesEl) linesEl.textContent = String(this.lines);
         if (levelEl) levelEl.textContent = String(this.level);
+        if (tierEl) tierEl.textContent = tierInfo.label;
+        if (badgeEl) badgeEl.setAttribute('data-tier', tierInfo.tier);
         if (streakEl) {
             streakEl.textContent = this.lineStreak > 1 ? `×${this.streakMultiplier().toFixed(1)}` : '—';
         }
@@ -694,17 +773,15 @@ export class Blockfall {
         const hintEl = document.getElementById('diffHint');
         const v = clampDifficulty(this.preferredStartLevel);
         this.preferredStartLevel = v;
+        const tierInfo = pressureTierFor(v);
         if (slider) {
             slider.value = String(v);
             slider.setAttribute('aria-valuenow', String(v));
         }
         if (valueEl) valueEl.textContent = String(v);
         if (hintEl) {
-            if (v <= 15) hintEl.textContent = 'Easy';
-            else if (v <= 40) hintEl.textContent = 'Warm';
-            else if (v <= 70) hintEl.textContent = 'Firm';
-            else if (v <= 90) hintEl.textContent = 'Hard';
-            else hintEl.textContent = 'Brutal';
+            hintEl.textContent = tierInfo.label;
+            hintEl.setAttribute('data-tier', tierInfo.tier);
         }
     }
 
@@ -713,6 +790,8 @@ export class Blockfall {
         safeSet(DIFFICULTY_KEY, String(this.preferredStartLevel));
         if (!this.continueAvailable && this.gameState === 'idle') {
             this.startLevel = this.preferredStartLevel;
+            this.level = this.preferredStartLevel;
+            this.updateDisplay();
         }
         this.syncDifficultyUI();
     }
@@ -755,6 +834,14 @@ export class Blockfall {
         bindHand('pauseHandLeftBtn', 'left');
         bindHand('pauseHandRightBtn', 'right');
 
+        window.addEventListener('blocks-hand', (event) => {
+            const next = event && event.detail === 'left' ? 'left' : 'right';
+            if (next !== this.handMode) {
+                this.handMode = next;
+                this.syncHandUI();
+            }
+        });
+
         document.getElementById('continueBtn')?.addEventListener('click', () => {
             this.audio.init();
             const snap = this.resumeSnapshot;
@@ -789,9 +876,12 @@ export class Blockfall {
             document.getElementById('pauseOverlay')?.classList.add('hidden');
             document.getElementById('startOverlay')?.classList.remove('hidden');
             this.gameState = 'idle';
+            this.syncPauseButton();
             if (this.animationId) cancelAnimationFrame(this.animationId);
             this.animationId = null;
             this.audio.stopMusic();
+            this.renderer.clearEffects();
+            this.dropTrail = null;
             this.board = createEmptyBoard();
             this.current = null;
             this.next = null;
@@ -801,6 +891,7 @@ export class Blockfall {
             this.vaultMeter = 0;
             this.startLevel = this.preferredStartLevel;
             this.level = this.startLevel;
+            document.querySelector('.card-score')?.classList.remove('best-active');
             this.syncDifficultyUI();
             this.updateDisplay();
             this.renderer.draw(this);
@@ -825,7 +916,7 @@ export class Blockfall {
             if (sfx) {
                 sfx.classList.toggle('muted', sfxOff);
                 sfx.setAttribute('aria-pressed', sfxOff ? 'false' : 'true');
-                sfx.title = masterOff ? 'Effects (All sound off in App settings)' : (sfxOff ? 'Effects off' : 'Effects on');
+                sfx.title = masterOff ? 'Effects (All sound off in App settings)' : (sfxOff ? 'Effects on' : 'Effects off');
             }
         };
         document.getElementById('musicBtn')?.addEventListener('click', () => {
@@ -852,6 +943,7 @@ export class Blockfall {
                 this.animationId = null;
             }
             this.gameState = 'idle';
+            this.syncPauseButton();
             this.audio.stopMusic();
             clearRun();
         });

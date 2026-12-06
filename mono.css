@@ -1,78 +1,64 @@
 /*
- * Seclusa Blocks — monochrome token mapping.
+ * Seclusa Blocks — arcade surface and accent bridge atop seclusa-base.css.
  *
- * Maps the Seclusa black-and-white palette from seclusa-base.css onto the
- * --md-sys-color-* roles that style.css and stand.css consume, using --mono-*
- * intermediaries to avoid circular aliases with style.css's --text / --accent.
+ * Keeps browser theme-color, focus rings, and cabinet surface tokens aligned
+ * with the canonical Seclusa Light / Dark palette.
  */
 
 :root[data-mono][data-theme='light'] {
-  --mono-bg: #ffffff;
-  --mono-surface: #ffffff;
-  --mono-surface-2: #f2f2f2;
-  --mono-surface-3: #e6e6e6;
-  --mono-text: #0a0a0a;
-  --mono-text-dim: #5a5a5a;
-  --mono-text-faint: #8a8a8a;
-  --mono-border: #d4d4d4;
-  --mono-border-strong: #a8a8a8;
-  --mono-accent: #0a0a0a;
-  --mono-accent-text: #ffffff;
-  --mono-accent-tint: rgba(10, 10, 10, 0.08);
-  --mono-danger: #a1160d;
+  --theme-game-select-background: #ffffff;
+  --cab-panel: rgba(255, 255, 255, 0.94);
+  --cab-panel-2: #f1f2f5;
+  --cab-panel-3: #e6e8ee;
+  --cab-border: rgba(10, 10, 14, 0.12);
+  --cab-border-strong: rgba(10, 10, 14, 0.22);
+  --cab-rim: rgba(255, 255, 255, 0.85);
+  --cab-shadow: 0 8px 24px rgba(10, 12, 18, 0.08), 0 1px 2px rgba(10, 12, 18, 0.05);
+  --cab-board-shadow: 0 14px 36px rgba(10, 12, 18, 0.14), 0 2px 6px rgba(10, 12, 18, 0.08);
+  --cab-amber: #c45e12;
+  --cab-amber-bright: #ea580c;
+  --cab-amber-text: #ffffff;
+  --cab-amber-tint: rgba(196, 94, 18, 0.11);
+  --cab-amber-edge: rgba(196, 94, 18, 0.42);
+  --cab-amber-glow: rgba(196, 94, 18, 0.24);
+  --cab-overlay-scrim: rgba(246, 247, 250, 0.82);
+  --cab-key-bg: #ffffff;
+  --cab-key-bottom: #d9dce3;
+  --cab-key-active: #ea580c;
+  --cab-key-active-text: #ffffff;
+  --cab-drop-bg: #b91c1c;
+  --cab-drop-bg-hi: #dc2626;
+  --cab-drop-bottom: #7f1d1d;
+  --cab-drop-text: #ffffff;
+  --cab-drop-glow: rgba(185, 28, 28, 0.28);
 }
 
 :root[data-mono][data-theme='dark'] {
-  --mono-bg: #0a0a0a;
-  --mono-surface: #111111;
-  --mono-surface-2: #1c1c1c;
-  --mono-surface-3: #262626;
-  --mono-text: #f5f5f5;
-  --mono-text-dim: #a3a3a3;
-  --mono-text-faint: #737373;
-  --mono-border: #2e2e2e;
-  --mono-border-strong: #454545;
-  --mono-accent: #ffffff;
-  --mono-accent-text: #0a0a0a;
-  --mono-accent-tint: rgba(255, 255, 255, 0.14);
-  --mono-danger: #f2857c;
-}
-
-:root[data-mono][data-theme] {
-  --md-sys-color-primary: var(--mono-accent);
-  --md-sys-color-on-primary: var(--mono-accent-text);
-  --md-sys-color-primary-container: var(--mono-accent-tint);
-  --md-sys-color-on-primary-container: var(--mono-text);
-
-  --md-sys-color-secondary: var(--mono-text-dim);
-  --md-sys-color-on-secondary: var(--mono-bg);
-  --md-sys-color-secondary-container: var(--mono-surface-2);
-  --md-sys-color-on-secondary-container: var(--mono-text);
-
-  --md-sys-color-tertiary: var(--mono-text-faint);
-  --md-sys-color-on-tertiary: var(--mono-bg);
-  --md-sys-color-tertiary-container: var(--mono-surface-3);
-  --md-sys-color-on-tertiary-container: var(--mono-text);
-
-  --md-sys-color-surface: var(--mono-bg);
-  --md-sys-color-on-surface: var(--mono-text);
-  --md-sys-color-surface-variant: var(--mono-surface-2);
-  --md-sys-color-on-surface-variant: var(--mono-text-dim);
-  --md-sys-color-surface-container-lowest: var(--mono-bg);
-  --md-sys-color-surface-container-low: var(--mono-surface);
-  --md-sys-color-surface-container: var(--mono-surface);
-  --md-sys-color-surface-container-high: var(--mono-surface-2);
-  --md-sys-color-surface-container-highest: var(--mono-surface-3);
-
-  --md-sys-color-outline: var(--mono-border-strong);
-  --md-sys-color-outline-variant: var(--mono-border);
-
-  --md-sys-color-error: var(--mono-danger);
-  --md-sys-color-on-error: var(--mono-bg);
-  --md-sys-color-scrim: rgba(0, 0, 0, 0.55);
-
-  /* Browser chrome / PWA theme-color matches the page surface in both themes. */
-  --theme-game-select-background: var(--mono-bg);
+  --theme-game-select-background: #0a0a0a;
+  --cab-panel: rgba(18, 19, 23, 0.94);
+  --cab-panel-2: #1a1c22;
+  --cab-panel-3: #242730;
+  --cab-border: rgba(255, 255, 255, 0.09);
+  --cab-border-strong: rgba(255, 255, 255, 0.18);
+  --cab-rim: rgba(255, 255, 255, 0.06);
+  --cab-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --cab-board-shadow: 0 20px 52px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --cab-amber: #e68a38;
+  --cab-amber-bright: #ffb366;
+  --cab-amber-text: #0a0a0c;
+  --cab-amber-tint: rgba(230, 138, 56, 0.14);
+  --cab-amber-edge: rgba(230, 138, 56, 0.48);
+  --cab-amber-glow: rgba(230, 138, 56, 0.34);
+  --cab-overlay-scrim: rgba(9, 10, 14, 0.78);
+  --cab-key-bg: #1c1e25;
+  --cab-key-bottom: #0d0e12;
+  --cab-key-active: #e68a38;
+  --cab-key-active-text: #0a0a0c;
+  --cab-drop-bg: #dc2626;
+  --cab-drop-bg-hi: #ef4444;
+  --cab-drop-bottom: #7f1d1d;
+  --cab-drop-text: #ffffff;
+  --cab-drop-glow: rgba(239, 68, 68, 0.32);
 }
 
 :root[data-warm][data-theme] {

@@ -1,143 +1,329 @@
 /*
- * App settings button, modal sheet, and licence footer for Seclusa Blocks.
+ * Settings modal sheet and in-flow licence footer for Seclusa Blocks.
  */
+
+@keyframes stand-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes stand-sheet-in {
+    from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
 
 .stand-more {
     position: fixed;
     z-index: 40;
     top: max(8px, env(safe-area-inset-top));
     right: max(8px, env(safe-area-inset-right));
-    box-sizing: border-box;
-    width: 5.4rem;
-    max-width: 5.4rem;
-    min-height: 44px;
-    padding: 6px 8px;
-    border-radius: 16px;
-    border: 1px solid var(--md-sys-color-outline-variant, #3a3a3a);
-    background: color-mix(in srgb, var(--md-sys-color-surface-container, #1a1a1a) 88%, transparent);
-    color: var(--md-sys-color-on-surface, #f5f5f5);
-    font: 600 12px/1.15 var(--font-sans, system-ui, sans-serif);
-    white-space: normal;
-    text-align: center;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: 600 12px/1.2 var(--font-sans, system-ui, sans-serif);
     cursor: pointer;
-}
-
-.stand-more[data-corner="left"] {
-    right: auto;
-    left: max(8px, env(safe-area-inset-left));
 }
 
 .stand-scrim {
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: stand-fade-in 0.16s ease-out;
 }
 
 .stand-sheet {
     position: fixed;
     z-index: 51;
-    top: max(12px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
-    left: max(12px, env(safe-area-inset-left));
-    max-height: calc(100dvh - 24px);
-    overflow: auto;
-    padding: 16px 16px 24px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     border-radius: 16px;
-    background: var(--md-sys-color-surface, #111);
-    color: var(--md-sys-color-on-surface, #f5f5f5);
-    font: 16px/1.45 var(--font-sans, system-ui, sans-serif);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-strong, var(--border));
+    background: var(--cab-panel, var(--surface));
+    color: var(--text);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    animation: stand-sheet-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-.stand-sheet h2 {
-    margin: 16px 0 8px;
-    font-size: 1.05rem;
+.stand-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
 }
 
-.stand-sheet p {
-    margin: 0 0 8px;
+.stand-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stand-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--warm);
+}
+
+.stand-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--text);
+}
+
+.stand-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.stand-close:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+}
+
+.stand-close-ico {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.stand-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.stand-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.stand-section:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.stand-section-title {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.stand-seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+}
+
+.stand-seg-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    font: 600 13px/1.2 var(--font-sans, system-ui, sans-serif);
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.stand-seg-btn:hover {
+    color: var(--text);
+}
+
+.stand-seg-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
 }
 
 .stand-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 8px 0 12px;
 }
 
-.stand-sheet button {
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--md-sys-color-outline-variant, #3a3a3a);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-decoration: none;
+.stand-pill {
+    min-height: 38px;
+    padding: 7px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font: 600 13px/1.2 var(--font-sans, system-ui, sans-serif);
     cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.stand-sheet button[aria-pressed="true"] {
-    background: var(--md-sys-color-primary, #c45c26);
-    color: var(--md-sys-color-on-primary, #fff);
-    border-color: transparent;
+.stand-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
 }
 
-.stand-close {
-    float: right;
+.stand-pill[aria-pressed="true"] {
+    border-color: var(--warm-edge);
+    background: var(--warm-tint);
+    color: var(--text);
+    font-weight: 700;
+}
+
+.stand-pill-danger {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.stand-pill-danger:hover {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.stand-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.stand-key-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.stand-key-caps {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.stand-key-caps kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: 700 11px/1 var(--font-sans, system-ui, sans-serif);
+}
+
+.stand-rules {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-dim);
+}
+
+.stand-copy {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--text-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stand-scrim,
+    .stand-sheet {
+        animation: none;
+    }
 }
 
 /*
- * Licence footer. A real footer, not a dialog, so the licence and source
- * links are on the page even when JavaScript is off.
+ * In-flow licence footer. Stays in the document flow so it never collides
+ * with touch controls or overlays, and stays readable even with JS disabled.
  */
-:root {
-    --game-foot: calc(2.8rem + env(safe-area-inset-bottom, 0px));
-}
-
 .game-foot {
-    position: fixed;
-    z-index: 30;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: var(--game-foot);
-    box-sizing: border-box;
+    flex-shrink: 0;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
-    padding: 0 0.75rem max(0.2rem, env(safe-area-inset-bottom, 0px));
-    background: transparent;
-    color: var(--md-sys-color-on-surface, #f5f5f5);
-    border: none;
-    box-shadow: none;
-    text-shadow: 0 1px 2px color-mix(in srgb, #000 55%, transparent);
-    overflow: visible;
-    pointer-events: none;
+    padding: 3px 12px max(4px, env(safe-area-inset-bottom, 0px));
+    color: var(--text-faint);
     -webkit-user-select: text;
     user-select: text;
 }
 
-.game-foot a,
-.game-foot .flag {
-    pointer-events: auto;
-}
-
 .game-credits {
     margin: 0;
-    max-width: 42rem;
     text-align: center;
-    font-size: 0.72rem;
-    font-weight: 500;
-    line-height: 1.35;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.3;
     font-family: var(--font-sans, system-ui, sans-serif);
 }
 
 .game-credits a {
-    color: var(--md-sys-color-primary, #c45c26);
+    color: var(--text-dim);
     text-decoration: underline;
+    text-decoration-color: var(--border-strong);
     text-underline-offset: 2px;
+    transition: color 0.14s ease;
+}
+
+.game-credits a:hover {
+    color: var(--warm);
 }
 
 .game-credits .heart {
@@ -145,14 +331,9 @@
 }
 
 .game-credits .flag {
-    width: 0.95em;
+    width: 1em;
     height: auto;
     display: inline-block;
     vertical-align: -0.1em;
     border-radius: 1px;
-}
-
-/* The play area ends above the line. The page background keeps painting behind it. */
-body:has(.game-container) {
-    padding-bottom: var(--game-foot);
 }

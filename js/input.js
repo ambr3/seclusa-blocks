@@ -12,6 +12,7 @@ export function bindInput(game) {
 
         const stop = () => {
             active = false;
+            btn.classList.remove('is-pressed');
             clearTimeout(timeout);
             clearInterval(interval);
             timeout = null;
@@ -24,6 +25,7 @@ export function bindInput(game) {
             e.preventDefault();
             if (active) return;
             active = true;
+            btn.classList.add('is-pressed');
             holds.add(stop);
             window.addEventListener('blur', stop);
             action();
@@ -48,6 +50,7 @@ export function bindInput(game) {
         let locked = false;
         const unlock = () => {
             locked = false;
+            btn.classList.remove('is-pressed');
             holds.delete(unlock);
             window.removeEventListener('blur', unlock);
         };
@@ -55,6 +58,7 @@ export function bindInput(game) {
             e.preventDefault();
             if (locked) return;
             locked = true;
+            btn.classList.add('is-pressed');
             holds.add(unlock);
             window.addEventListener('blur', unlock);
             game.hardDrop();
@@ -78,11 +82,18 @@ export function bindInput(game) {
     const rotateBtn = document.getElementById('rotateBtn');
     if (rotateBtn) {
         let touchFired = false;
+        const releaseRotate = () => rotateBtn.classList.remove('is-pressed');
         rotateBtn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             touchFired = true;
+            rotateBtn.classList.add('is-pressed');
             game.rotate();
         }, { passive: false });
+        rotateBtn.addEventListener('touchend', releaseRotate);
+        rotateBtn.addEventListener('touchcancel', releaseRotate);
+        rotateBtn.addEventListener('mousedown', () => rotateBtn.classList.add('is-pressed'));
+        rotateBtn.addEventListener('mouseup', releaseRotate);
+        rotateBtn.addEventListener('mouseleave', releaseRotate);
         rotateBtn.addEventListener('click', () => {
             if (touchFired) {
                 touchFired = false;
@@ -131,13 +142,13 @@ export function bindInput(game) {
 
     /*
      * Stop the page scrolling while a run is in motion — but never swallow gestures
-     * aimed at overlays, HUD, or the App settings sheet.
+     * aimed at overlays, top bar, or the settings sheet.
      */
     document.addEventListener('touchmove', (e) => {
         if (game.gameState !== 'playing') return;
         const t = e.target;
         if (t && typeof t.closest === 'function'
-            && t.closest('input, button, label, select, textarea, .overlay, .hud, .stand-sheet')) {
+            && t.closest('input, button, label, select, textarea, .overlay, .topbar, .stand-sheet')) {
             return;
         }
         e.preventDefault();

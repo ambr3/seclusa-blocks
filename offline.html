@@ -22,28 +22,38 @@
         Centring lives in style.css rather than an inline style attribute because
         this page's CSP is `style-src 'self'` with no 'unsafe-inline'.
     -->
-    <main class="game-container offline-fallback">
-        <h1>Seclusa Blocks</h1>
-        <p>Offline — this page is not in the cache yet.</p>
-        <p>Reconnect once to finish installing, then the game works fully offline.</p>
-        <p><a class="offline-link" href="./">Try again</a></p>
-    </main>
-    <footer class="game-foot">
-        <p class="game-credits">
-            <a href="LICENSE.txt">GPL-3.0</a>
-            · <a href="https://github.com/ambr3/seclusa-blocks" target="_blank" rel="noopener noreferrer">Source</a>
-            · Made with <span class="heart" role="img" aria-label="love">&#10084;&#65039;</span>
-            <svg class="flag" viewBox="0 0 60 30" role="img" aria-label="United Kingdom">
-                <clipPath id="game-uk-clip"><rect width="60" height="30" /></clipPath>
-                <g clip-path="url(#game-uk-clip)">
-                    <rect width="60" height="30" fill="#012169" />
-                    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
-                    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" />
-                    <path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10" />
-                    <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6" />
-                </g>
-            </svg>
-        </p>
-    </footer>
+    <div class="app-shell app-shell-offline">
+        <main class="offline-fallback">
+            <div class="panel offline-card">
+                <svg class="brand-mark brand-mark-lg" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect class="mark-tile" x="2" y="2" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-tile" x="2" y="13.5" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-tile" x="13.5" y="13.5" width="8.5" height="8.5" rx="2" />
+                    <rect class="mark-accent" x="13.5" y="2" width="8.5" height="8.5" rx="2" />
+                </svg>
+                <span class="overlay-kicker">Offline</span>
+                <h1>Seclusa Blocks</h1>
+                <p>This page is not in the cache yet. Reconnect once to finish installing, then the game runs fully offline.</p>
+                <a class="btn btn-primary offline-link" href="./">Try again</a>
+            </div>
+        </main>
+        <footer class="game-foot">
+            <p class="game-credits">
+                <a href="LICENSE.txt">GPL-3.0</a>
+                · <a href="https://github.com/ambr3/seclusa-blocks" target="_blank" rel="noopener noreferrer">Source</a>
+                · Made with <span class="heart" role="img" aria-label="love">&#10084;&#65039;</span>
+                <svg class="flag" viewBox="0 0 60 30" role="img" aria-label="United Kingdom">
+                    <clipPath id="game-uk-clip"><rect width="60" height="30" /></clipPath>
+                    <g clip-path="url(#game-uk-clip)">
+                        <rect width="60" height="30" fill="#012169" />
+                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="4" />
+                        <path d="M30,0 V30 M0,15 H60" stroke="#fff" stroke-width="10" />
+                        <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6" />
+                    </g>
+                </svg>
+            </p>
+        </footer>
+    </div>
 </body>
 </html>

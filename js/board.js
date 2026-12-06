@@ -42,7 +42,7 @@ export function placePiece(board, piece) {
 }
 
 /**
- * Full rows only. Tetris gravity: remove those rows and shift everything above down.
+ * Full rows only. Row-shift gravity: remove filled rows and shift rows above down.
  * Holes in surviving rows stay.
  */
 export function findFullRows(board) {

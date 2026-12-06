@@ -1,22 +1,23 @@
 /*
- * Menu for a standalone Seclusa game.
+ * Settings modal for Seclusa Blocks.
  *
- * Theme, Sound, How to play, About, Data, and Fullscreen live here.
- * Copy text comes from stand-help.js (window.STAND_COPY). Preferences stay
- * on the shared ssc./blockfall- keys, and a storage event is dispatched in
- * this document so listeners hear same-document writes too.
+ * Binds to #settingsBtn inside the top bar (falls back to creating a trigger
+ * only if absent). Manages Theme, Sound, Handedness, Fullscreen, How to play,
+ * About, and Clear local data using DOM APIs only (Trusted Types safe).
  */
 (function () {
     "use strict";
 
     var copy = window.STAND_COPY || {};
+    var SVG_NS = "http://www.w3.org/2000/svg";
     var KEY_SOUND = "ssc.pref_key_sound_enabled";
     var KEY_NIGHT = "ssc.pref_key_night_mode";
     var KEY_PALETTE = "ssc.pref_key_theme_color";
+    var KEY_HAND = "blockfall-hand";
     var NIGHTS = ["system", "light", "dark"];
     var APP_KEYS = [
         "blockfall-difficulty",
-        "blockfall-hand",
+        KEY_HAND,
         "blockfall-best-score",
         "blockfall-game-state",
         "blockfall-music-muted",
@@ -53,6 +54,13 @@
         if ((key === KEY_NIGHT || key === KEY_PALETTE)
             && window.SeclusaGameTheme && typeof window.SeclusaGameTheme.apply === "function") {
             window.SeclusaGameTheme.apply();
+        }
+        if (key === KEY_HAND) {
+            try {
+                window.dispatchEvent(new CustomEvent("blocks-hand", { detail: value }));
+            } catch (err) {
+                /* ignore */
+            }
         }
     }
 
@@ -98,21 +106,66 @@
     function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) node.className = className;
-        if (text) node.textContent = text;
+        if (text !== undefined && text !== null) node.textContent = text;
         return node;
     }
 
-    function choice(label, pressed, onClick) {
-        var button = el("button", null, label);
+    function closeIcon() {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("class", "stand-close-ico");
+        var path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", "M6 6l12 12M18 6L6 18");
+        svg.appendChild(path);
+        return svg;
+    }
+
+    function choice(label, pressed, onClick, extraClass) {
+        var button = el("button", extraClass || "stand-pill", label);
         button.type = "button";
         button.setAttribute("aria-pressed", pressed ? "true" : "false");
         button.addEventListener("click", onClick);
         return button;
     }
 
+    function section(titleText) {
+        var sec = el("section", "stand-section");
+        sec.appendChild(el("h3", "stand-section-title", titleText));
+        return sec;
+    }
+
     var sheet = null;
     var scrim = null;
     var triggerBtn = null;
+
+    function focusables(root) {
+        return Array.prototype.slice.call(
+            root.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+    }
+
+    function onKeydown(event) {
+        if (!sheet) return;
+        if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+            return;
+        }
+        if (event.key === "Tab") {
+            var list = focusables(sheet);
+            if (!list.length) return;
+            var first = list[0];
+            var last = list[list.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    }
 
     function close() {
         var wasOpen = !!sheet;
@@ -120,6 +173,7 @@
         if (scrim) scrim.remove();
         sheet = null;
         scrim = null;
+        if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "false");
         if (wasOpen && triggerBtn && typeof triggerBtn.focus === "function") {
             triggerBtn.focus();
         }
@@ -138,34 +192,36 @@
 
         scrim = el("div", "stand-scrim");
         scrim.addEventListener("click", close);
+
         sheet = el("div", "stand-sheet");
         sheet.setAttribute("role", "dialog");
         sheet.setAttribute("aria-modal", "true");
-        sheet.setAttribute("aria-label", "App settings");
+        sheet.setAttribute("aria-labelledby", "standSheetTitle");
 
-        var closeBtn = el("button", "stand-close", "Close");
+        var head = el("div", "stand-head");
+        var titleWrap = el("div", "stand-title-wrap");
+        titleWrap.appendChild(el("span", "stand-kicker", "Seclusa Blocks"));
+        var heading = el("h2", "stand-title", "Settings");
+        heading.id = "standSheetTitle";
+        titleWrap.appendChild(heading);
+
+        var closeBtn = el("button", "stand-close");
         closeBtn.type = "button";
+        closeBtn.setAttribute("aria-label", "Close settings");
+        closeBtn.appendChild(closeIcon());
         closeBtn.addEventListener("click", close);
-        sheet.appendChild(closeBtn);
 
-        sheet.appendChild(el("h2", null, "Sounds"));
-        var soundRow = el("div", "stand-row");
-        soundSpecs().forEach(function (spec) {
-            var btn = choice("", false, function () {
-                var next = !soundIsOn(spec);
-                write(spec.key, soundStored(spec, next));
-                btn.textContent = spec.label + (next ? " on" : " off");
-                btn.setAttribute("aria-pressed", next ? "true" : "false");
-            });
-            var initial = soundIsOn(spec);
-            btn.textContent = spec.label + (initial ? " on" : " off");
-            btn.setAttribute("aria-pressed", initial ? "true" : "false");
-            soundRow.appendChild(btn);
-        });
-        sheet.appendChild(soundRow);
+        head.appendChild(titleWrap);
+        head.appendChild(closeBtn);
+        sheet.appendChild(head);
 
-        sheet.appendChild(el("h2", null, "Theme"));
-        var nightRow = el("div", "stand-row");
+        var body = el("div", "stand-body");
+
+        /* Theme mode */
+        var themeSec = section("Appearance");
+        var nightSeg = el("div", "stand-seg");
+        nightSeg.setAttribute("role", "group");
+        nightSeg.setAttribute("aria-label", "Theme mode");
         var nightButtons = [];
         var syncNightButtons = function (activeMode) {
             nightButtons.forEach(function (entry) {
@@ -177,35 +233,58 @@
             var btn = choice(label, false, function () {
                 write(KEY_NIGHT, mode);
                 syncNightButtons(mode);
-            });
+            }, "stand-seg-btn");
             nightButtons.push({ mode: mode, btn: btn });
-            nightRow.appendChild(btn);
+            nightSeg.appendChild(btn);
         });
         syncNightButtons(read(KEY_NIGHT, "system"));
-        sheet.appendChild(nightRow);
+        themeSec.appendChild(nightSeg);
+        body.appendChild(themeSec);
 
-        sheet.appendChild(el("h2", null, "How to play"));
-        (copy.rules || []).forEach(function (line) {
-            sheet.appendChild(el("p", null, line));
+        /* Audio */
+        var soundSec = section("Audio");
+        var soundRow = el("div", "stand-row");
+        soundSpecs().forEach(function (spec) {
+            var btn = choice("", false, function () {
+                var next = !soundIsOn(spec);
+                write(spec.key, soundStored(spec, next));
+                btn.textContent = spec.label + (next ? " · On" : " · Off");
+                btn.setAttribute("aria-pressed", next ? "true" : "false");
+            });
+            var initial = soundIsOn(spec);
+            btn.textContent = spec.label + (initial ? " · On" : " · Off");
+            btn.setAttribute("aria-pressed", initial ? "true" : "false");
+            soundRow.appendChild(btn);
         });
+        soundSec.appendChild(soundRow);
+        body.appendChild(soundSec);
 
-        sheet.appendChild(el("h2", null, "About"));
-        (copy.about || []).forEach(function (line) {
-            sheet.appendChild(el("p", null, line));
+        /* Controls & display */
+        var ctrlSec = section("Controls & Display");
+        var handSeg = el("div", "stand-seg");
+        handSeg.setAttribute("role", "group");
+        handSeg.setAttribute("aria-label", "Touch pad side");
+        var handMode = read(KEY_HAND, "right") === "left" ? "left" : "right";
+        var handButtons = [];
+        var syncHandButtons = function (activeHand) {
+            handButtons.forEach(function (entry) {
+                entry.btn.setAttribute("aria-pressed", entry.mode === activeHand ? "true" : "false");
+            });
+        };
+        [["left", "Left pad"], ["right", "Right pad"]].forEach(function (pair) {
+            var btn = choice(pair[1], false, function () {
+                write(KEY_HAND, pair[0]);
+                syncHandButtons(pair[0]);
+            }, "stand-seg-btn");
+            handButtons.push({ mode: pair[0], btn: btn });
+            handSeg.appendChild(btn);
         });
+        syncHandButtons(handMode);
+        ctrlSec.appendChild(handSeg);
 
-        sheet.appendChild(el("h2", null, "Data"));
-        var dataRow = el("div", "stand-row");
-        dataRow.appendChild(choice("Clear local data", false, function () {
-            if (!window.confirm("Clear scores and settings stored in this browser?")) return;
-            clearAppData();
-        }));
-        sheet.appendChild(dataRow);
-
-        sheet.appendChild(el("h2", null, "Fullscreen"));
-        var full = el("div", "stand-row");
+        var fullRow = el("div", "stand-row");
         var fullOn = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        full.appendChild(choice(fullOn ? "Fullscreen on" : "Fullscreen off", fullOn, function () {
+        fullRow.appendChild(choice(fullOn ? "Exit fullscreen" : "Enter fullscreen", fullOn, function () {
             var node = document.documentElement;
             var active = document.fullscreenElement || document.webkitFullscreenElement;
             var done = active
@@ -216,23 +295,63 @@
             }
             close();
         }));
-        sheet.appendChild(full);
+        ctrlSec.appendChild(fullRow);
+        body.appendChild(ctrlSec);
 
+        /* How to play */
+        var rulesSec = section("How to play");
+        if (copy.keys && copy.keys.length) {
+            var keyGrid = el("div", "stand-keys");
+            copy.keys.forEach(function (item) {
+                var chip = el("div", "stand-key-chip");
+                var caps = el("span", "stand-key-caps");
+                (item.caps || []).forEach(function (cap) {
+                    caps.appendChild(el("kbd", null, cap));
+                });
+                chip.appendChild(caps);
+                chip.appendChild(el("span", "stand-key-action", item.action));
+                keyGrid.appendChild(chip);
+            });
+            rulesSec.appendChild(keyGrid);
+        }
+        var ruleList = el("ul", "stand-rules");
+        (copy.rules || []).forEach(function (line) {
+            ruleList.appendChild(el("li", null, line));
+        });
+        rulesSec.appendChild(ruleList);
+        body.appendChild(rulesSec);
+
+        /* About & Data */
+        var aboutSec = section("About & Data");
+        (copy.about || []).forEach(function (line) {
+            aboutSec.appendChild(el("p", "stand-copy", line));
+        });
+        var dataRow = el("div", "stand-row");
+        dataRow.appendChild(choice("Clear local data", false, function () {
+            if (!window.confirm("Clear scores and settings stored in this browser?")) return;
+            clearAppData();
+        }, "stand-pill stand-pill-danger"));
+        aboutSec.appendChild(dataRow);
+        body.appendChild(aboutSec);
+
+        sheet.appendChild(body);
         document.body.appendChild(scrim);
         document.body.appendChild(sheet);
+        if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "true");
         closeBtn.focus();
     }
 
     function boot() {
-        triggerBtn = el("button", "stand-more", "App settings");
-        triggerBtn.type = "button";
-        triggerBtn.setAttribute("aria-label", "App settings");
-        if (copy.corner) triggerBtn.setAttribute("data-corner", copy.corner);
+        triggerBtn = document.getElementById("settingsBtn");
+        if (!triggerBtn) {
+            triggerBtn = el("button", "stand-more", "Settings");
+            triggerBtn.type = "button";
+            triggerBtn.setAttribute("aria-label", "App settings");
+            document.body.appendChild(triggerBtn);
+        }
+        triggerBtn.setAttribute("aria-expanded", "false");
         triggerBtn.addEventListener("click", open);
-        document.body.appendChild(triggerBtn);
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape") close();
-        });
+        document.addEventListener("keydown", onKeydown);
     }
 
     if (document.readyState === "loading") {

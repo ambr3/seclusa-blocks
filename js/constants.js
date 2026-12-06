@@ -1,4 +1,4 @@
-/** Playfield and timing. Tetris-only rules: full rows clear, rows above shift down. */
+/** Playfield and timing. Full-row clear rules: full rows clear, rows above shift down. */
 
 export const COLS = 9;
 export const ROWS = 16;
@@ -20,9 +20,10 @@ export const STREAK_METER_MAX = 6;
 export const BAG_HISTORY = 3;
 
 export const CLEAR_TOAST_MS = 1400;
-export const JUICE_FLASH_MS = 340;
+export const JUICE_FLASH_MS = 320;
 export const CLEAR_ANIM_MS = 320;
-export const CELL_ROUND = 0.42;
+export const HARD_DROP_TRAIL_MS = 150;
+export const CELL_ROUND = 0.16;
 
 export const DIFFICULTY_KEY = 'blockfall-difficulty';
 export const HAND_KEY = 'blockfall-hand';
