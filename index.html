@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="seclusa-base.css">
     <link rel="stylesheet" href="mono.css">
     <link rel="stylesheet" href="style.css">
-    <meta name="version" content="0.1.5">
+    <meta name="version" content="0.1.6">
     <link rel="stylesheet" href="stand.css">
 </head>
 <body>
@@ -165,9 +165,9 @@
                                     </span>
                                 </label>
 
-                                <div class="hand-toggle" role="group" aria-label="Touch pad side">
-                                    <button class="seg-btn hand-btn" id="handLeftBtn" type="button" aria-pressed="false">Left pad</button>
-                                    <button class="seg-btn hand-btn" id="handRightBtn" type="button" aria-pressed="true">Right pad</button>
+                                <div class="hand-toggle" role="group" aria-label="Tablet thumb layout">
+                                    <button class="seg-btn hand-btn" id="handLeftBtn" type="button" aria-pressed="false">Pad Left</button>
+                                    <button class="seg-btn hand-btn" id="handRightBtn" type="button" aria-pressed="true">Pad Right</button>
                                 </div>
                             </div>
 
@@ -175,7 +175,7 @@
                                 <p class="continue-meta hidden" id="continueMeta"></p>
                                 <button class="btn btn-primary hidden" id="continueBtn" type="button">Continue</button>
                                 <button class="btn btn-primary" id="startBtn" type="button">Play</button>
-                                <p class="control-hint swipe-hint">Swipe move · Tap rotate · Down drop</p>
+                                <p class="control-hint swipe-hint">Drag move · Tap rotate · Drag down soft drop · Flick hard drop</p>
                                 <p class="control-hint control-hint-keyboard">Arrows · Space drop · P pause</p>
                             </div>
                         </div>
@@ -201,9 +201,9 @@
                                     <strong id="pauseLevel">P1</strong>
                                 </div>
                             </div>
-                            <div class="hand-toggle" role="group" aria-label="Touch pad side">
-                                <button class="seg-btn hand-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Left pad</button>
-                                <button class="seg-btn hand-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Right pad</button>
+                            <div class="hand-toggle" role="group" aria-label="Tablet thumb layout">
+                                <button class="seg-btn hand-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Pad Left</button>
+                                <button class="seg-btn hand-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Pad Right</button>
                             </div>
                             <div class="overlay-actions">
                                 <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
@@ -265,16 +265,18 @@
                 <span class="stat-foot">Consecutive clears up to ×2.0</span>
             </section>
 
-            <button class="pad-key dpad-btn hard-drop" id="hardDropBtn" type="button" aria-label="Hard drop">
-                <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 5l5 5 5-5" />
-                    <path d="M7 11l5 5 5-5" />
-                    <path d="M5 19.5h14" />
-                </svg>
-                <span class="pad-label" aria-hidden="true">Drop</span>
-            </button>
+            <div class="pad-dock pad-drop" id="padDrop" role="group" aria-label="Hard drop control">
+                <button class="pad-key hard-drop" id="hardDropBtn" type="button" aria-label="Hard drop">
+                    <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M7 5l5 5 5-5" />
+                        <path d="M7 11l5 5 5-5" />
+                        <path d="M5 19.5h14" />
+                    </svg>
+                    <span class="pad-label" aria-hidden="true">Drop</span>
+                </button>
+            </div>
 
-            <div class="controls-main" id="controlsMain">
+            <div class="pad-dock pad-move" id="padMove" role="group" aria-label="Rotate and movement controls">
                 <button class="pad-key rotate-btn" id="rotateBtn" type="button" aria-label="Rotate">
                     <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20 11a8 8 0 1 0-2.3 5.65" />
@@ -282,23 +284,24 @@
                     </svg>
                     <span class="pad-label" aria-hidden="true">Rotate</span>
                 </button>
-                <div class="dpad">
-                    <button class="pad-key dpad-btn" id="leftBtn" type="button" aria-label="Left">
+                <div class="pad-move-lr">
+                    <button class="pad-key pad-move-btn" id="leftBtn" type="button" aria-label="Move left">
                         <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M15 6l-6 6 6 6" />
+                            <path d="M15 5l-7 7 7 7" />
                         </svg>
                     </button>
-                    <button class="pad-key dpad-btn" id="downBtn" type="button" aria-label="Soft drop">
+                    <button class="pad-key pad-move-btn" id="rightBtn" type="button" aria-label="Move right">
                         <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M6 9l6 6 6-6" />
-                        </svg>
-                    </button>
-                    <button class="pad-key dpad-btn" id="rightBtn" type="button" aria-label="Right">
-                        <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M9 6l6 6-6 6" />
+                            <path d="M9 5l7 7-7 7" />
                         </svg>
                     </button>
                 </div>
+                <button class="pad-key pad-soft-drop" id="downBtn" type="button" aria-label="Soft drop">
+                    <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 9l6 6 6-6" />
+                    </svg>
+                    <span class="pad-label" aria-hidden="true">Soft drop</span>
+                </button>
             </div>
         </main>
 

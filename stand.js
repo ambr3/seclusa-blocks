@@ -263,7 +263,7 @@
         var ctrlSec = section("Controls & Display");
         var handSeg = el("div", "stand-seg");
         handSeg.setAttribute("role", "group");
-        handSeg.setAttribute("aria-label", "Touch pad side");
+        handSeg.setAttribute("aria-label", "Tablet thumb layout");
         var handMode = read(KEY_HAND, "right") === "left" ? "left" : "right";
         var handButtons = [];
         var syncHandButtons = function (activeHand) {
@@ -271,7 +271,7 @@
                 entry.btn.setAttribute("aria-pressed", entry.mode === activeHand ? "true" : "false");
             });
         };
-        [["left", "Left pad"], ["right", "Right pad"]].forEach(function (pair) {
+        [["left", "Pad Left"], ["right", "Pad Right"]].forEach(function (pair) {
             var btn = choice(pair[1], false, function () {
                 write(KEY_HAND, pair[0]);
                 syncHandButtons(pair[0]);

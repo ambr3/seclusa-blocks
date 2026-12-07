@@ -1085,114 +1085,125 @@ body.touch-pad .hand-toggle {
     display: none;
 }
 
-body.touch-pad .swipe-hint {
+body.touch-device .swipe-hint {
     display: block;
 }
 
-body.touch-pad .control-hint-keyboard {
+body.touch-device .control-hint-keyboard,
+body.touch-device .key-legend {
     display: none;
 }
 
 /* ==========================================================================
-   TOUCH ARCADE KEYCAPS (hidden until body.touch-pad)
+   TABLET LANDSCAPE TWO-THUMB CONTROLS (hidden in portrait & on phones)
    ========================================================================== */
 
-.game-stage > .hard-drop,
-.game-stage > .controls-main {
+.pad-dock {
     display: none;
     z-index: 5;
     pointer-events: auto;
-}
-
-body.touch-pad .game-stage > .hard-drop {
-    display: inline-flex;
-}
-
-body.touch-pad .game-stage > .controls-main {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
 }
 
 .pad-key {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    border-radius: 14px;
+    gap: 10px;
+    border-radius: 20px;
     border: 1px solid var(--cab-border-strong);
     background: var(--cab-key-bg);
     color: var(--text);
-    box-shadow: 0 3px 0 var(--cab-key-bottom), 0 1px 0 var(--cab-rim) inset;
+    box-shadow: 0 5px 0 var(--cab-key-bottom), 0 1px 0 var(--cab-rim) inset;
     transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease, color 0.1s ease, box-shadow 0.08s ease;
-    touch-action: manipulation;
+    touch-action: none;
     user-select: none;
+    -webkit-user-select: none;
 }
 
 .pad-ico {
-    width: 22px;
-    height: 22px;
+    width: 30px;
+    height: 30px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.3;
+    stroke-width: 2.35;
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
 }
 
 .pad-label {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
 }
 
 .pad-key:active,
 .pad-key.is-pressed {
-    transform: translateY(2px);
+    transform: translateY(3px);
     background: var(--cab-key-active);
     color: var(--cab-key-active-text);
     border-color: var(--cab-amber-edge);
-    box-shadow: 0 1px 0 var(--cab-key-bottom), 0 0 14px var(--cab-amber-glow);
+    box-shadow: 0 2px 0 var(--cab-key-bottom), 0 0 18px var(--cab-amber-glow);
 }
 
-.dpad {
-    display: flex;
-    gap: 8px;
+.pad-move-lr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(14px, 1.6vw, 18px);
 }
 
-.dpad-btn:not(.hard-drop) {
-    width: 58px;
-    height: 54px;
+.pad-move-btn {
+    height: clamp(80px, 10.6dvh, 100px);
+    border-radius: 20px;
 }
 
-.rotate-btn {
+.pad-move-btn .pad-ico {
+    width: 34px;
+    height: 34px;
+}
+
+.pad-soft-drop {
+    width: 84%;
+    align-self: center;
+    height: clamp(66px, 8.8dvh, 86px);
+    border-radius: 18px;
+}
+
+.pad-key.rotate-btn {
     width: 100%;
-    min-width: 140px;
-    height: 46px;
+    height: clamp(72px, 9.6dvh, 94px);
+    border-radius: 20px;
     border-color: var(--cab-amber-edge);
     background: var(--cab-amber-tint);
     color: var(--text);
 }
 
 .pad-key.hard-drop {
-    min-width: 102px;
-    height: 54px;
-    padding: 0 14px;
+    width: 100%;
+    height: clamp(114px, 16dvh, 148px);
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 24px;
+    padding: 16px;
     background: linear-gradient(180deg, var(--cab-drop-bg-hi), var(--cab-drop-bg));
     border-color: color-mix(in srgb, var(--cab-drop-bg-hi) 60%, white);
     color: var(--cab-drop-text);
-    box-shadow: 0 3px 0 var(--cab-drop-bottom), 0 6px 16px var(--cab-drop-glow);
+    box-shadow: 0 5px 0 var(--cab-drop-bottom), 0 8px 22px var(--cab-drop-glow);
+}
+
+.pad-key.hard-drop .pad-ico {
+    width: 36px;
+    height: 36px;
 }
 
 .pad-key.hard-drop:active,
 .pad-key.hard-drop.is-pressed {
-    transform: translateY(2px);
+    transform: translateY(3px);
     background: var(--cab-drop-bg-hi);
     color: var(--cab-drop-text);
     border-color: var(--cab-drop-bg-hi);
-    box-shadow: 0 1px 0 var(--cab-drop-bottom), 0 0 16px var(--cab-drop-glow);
+    box-shadow: 0 2px 0 var(--cab-drop-bottom), 0 0 18px var(--cab-drop-glow);
 }
 
 /* ==========================================================================
@@ -1399,74 +1410,6 @@ body.touch-pad .game-stage > .controls-main {
     }
 }
 
-/* Portrait touch: 3rd row for ergonomic thumb dock on the 12-column grid */
-body.touch-pad:not(.landscape) .game-stage {
-    max-width: 680px;
-    padding: 2px 8px 6px;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: none;
-    column-gap: 6px;
-    row-gap: 6px;
-    align-items: stretch;
-}
-
-body.touch-pad:not(.landscape) .key-legend,
-body.touch-pad:not(.landscape) .stat-foot {
-    display: none;
-}
-
-body.touch-pad:not(.landscape) .card-score {
-    grid-column: 1 / 5;
-    grid-row: 1;
-}
-
-body.touch-pad:not(.landscape) .card-vault {
-    grid-column: 5 / 8;
-    grid-row: 1;
-}
-
-body.touch-pad:not(.landscape) .card-streak {
-    grid-column: 8 / 11;
-    grid-row: 1;
-}
-
-body.touch-pad:not(.landscape) .card-next {
-    grid-column: 11 / 13;
-    grid-row: 1;
-}
-
-body.touch-pad:not(.landscape) .board-panel {
-    grid-column: 1 / -1;
-    grid-row: 2;
-}
-
-body.touch-pad:not(.landscape) .game-stage > .hard-drop {
-    grid-column: 1 / 5;
-    grid-row: 3;
-    align-self: end;
-    justify-self: start;
-    width: min(116px, 100%);
-    height: 54px;
-}
-
-body.touch-pad:not(.landscape) .game-stage > .controls-main {
-    grid-column: 5 / 13;
-    grid-row: 3;
-    align-self: end;
-    justify-self: end;
-}
-
-body.touch-pad.hand-left:not(.landscape) .game-stage > .controls-main {
-    grid-column: 1 / 9;
-    justify-self: start;
-}
-
-body.touch-pad.hand-left:not(.landscape) .game-stage > .hard-drop {
-    grid-column: 9 / 13;
-    justify-self: end;
-}
-
 /* Narrow portrait phones (<= 420px): keep Best visible inside Score card, drop Lines */
 @media (max-width: 420px) {
     .brand-seclusa {
@@ -1489,76 +1432,166 @@ body.touch-pad.hand-left:not(.landscape) .game-stage > .hard-drop {
     .meta-lines {
         display: none;
     }
-
-    .dpad {
-        gap: 6px;
-    }
-
-    .dpad-btn:not(.hard-drop) {
-        width: 54px;
-        height: 50px;
-    }
-
-    .rotate-btn {
-        height: 42px;
-        min-width: 120px;
-    }
-
-    body.touch-pad:not(.landscape) .game-stage > .hard-drop {
-        height: 50px;
-        min-width: 86px;
-        padding: 0 10px;
-    }
 }
 
-/* Very small phones (<= 360px) */
-@media (max-width: 360px) {
-    .dpad-btn:not(.hard-drop) {
-        width: 48px;
-        height: 46px;
+/* Short landscape (phones like 844x390 / 932x430): button-free swipe mode with compact side rails */
+@media (max-height: 559px) and (orientation: landscape) {
+    .topbar {
+        max-width: none;
+        padding: 3px 12px 1px;
     }
 
-    .rotate-btn {
+    .brand-name {
+        font-size: 12px;
+    }
+
+    .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+    }
+
+    .icon-btn .ico {
+        width: 15px;
+        height: 15px;
+    }
+
+    .game-stage {
+        max-width: none;
+        padding: 2px 12px 4px;
+        grid-template-columns: minmax(156px, 210px) minmax(180px, 1fr) minmax(156px, 210px);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas:
+            "score board next"
+            "vault board streak"
+            ".     board .";
+        column-gap: 12px;
+        row-gap: 6px;
+        align-items: start;
+    }
+
+    .key-legend,
+    .stat-foot {
+        display: none;
+    }
+
+    .card-score {
+        grid-area: score;
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .card-vault {
+        grid-area: vault;
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .board-panel {
+        grid-area: board;
+        grid-column: 2;
+        grid-row: 1 / 4;
+    }
+
+    .card-next {
+        grid-area: next;
+        grid-column: 3;
+        grid-row: 1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .card-next .card-head {
+        flex-direction: column;
+        align-items: flex-start;
+        width: auto;
+        gap: 2px;
+    }
+
+    .card-next .next-piece-name {
+        display: block;
+    }
+
+    .card-streak {
+        grid-area: streak;
+        grid-column: 3;
+        grid-row: 2;
+    }
+
+    .stat-card {
+        padding: 6px 9px;
+        gap: 3px;
+        border-radius: 10px;
+    }
+
+    .stat-meta {
+        display: none;
+    }
+
+    .stat-v-hero {
+        font-size: 18px;
+    }
+
+    .next-stage {
+        padding: 3px;
+    }
+
+    #nextCanvas {
+        width: 38px;
         height: 38px;
     }
 
-    body.touch-pad:not(.landscape) .game-stage > .hard-drop {
-        height: 46px;
+    .game-foot {
+        padding-top: 1px;
+        padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
     }
 
-    .pad-label {
+    .game-credits {
         font-size: 10px;
     }
 }
 
-/* Touch Landscape: full-height board flanked by side rails + bottom thumb controls */
+/* Tablet / iPad Landscape: spacious two-thumb arcade controls anchored to outer bezels */
 body.touch-pad.landscape .topbar {
     max-width: none;
-    padding: 4px 12px 2px;
-}
-
-body.touch-pad.landscape .icon-btn {
-    width: 32px;
-    height: 32px;
+    padding: 8px clamp(16px, 2.2vw, 32px) 4px;
 }
 
 body.touch-pad.landscape .game-stage {
     max-width: none;
-    padding: 2px 10px 4px;
-    grid-template-columns: minmax(150px, 1fr) minmax(210px, 1.15fr) minmax(150px, 1fr);
+    padding: 4px clamp(16px, 2.2vw, 32px) 8px;
+    grid-template-columns:
+        minmax(256px, 1fr)
+        clamp(280px, calc((100dvh - 82px) * 0.5625 + 24px), 560px)
+        minmax(256px, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
         "score board next"
         "vault board streak"
         "ldock board rdock";
-    column-gap: clamp(10px, 1.8vw, 20px);
-    row-gap: 6px;
+    column-gap: clamp(14px, 2vw, 28px);
+    row-gap: 10px;
     align-items: start;
 }
 
 body.touch-pad.landscape .key-legend,
 body.touch-pad.landscape .stat-foot {
     display: none;
+}
+
+body.touch-pad.landscape .card-score,
+body.touch-pad.landscape .card-vault {
+    width: 100%;
+    max-width: 248px;
+    justify-self: start;
+}
+
+body.touch-pad.landscape .card-next,
+body.touch-pad.landscape .card-streak {
+    width: 100%;
+    max-width: 248px;
+    justify-self: end;
 }
 
 body.touch-pad.landscape .card-score {
@@ -1605,136 +1638,49 @@ body.touch-pad.landscape .card-streak {
     grid-row: 2;
 }
 
-body.touch-pad.landscape .stat-card {
-    padding: 7px 10px;
-    gap: 4px;
-    border-radius: 11px;
-}
-
-body.touch-pad.landscape .stat-v-hero {
-    font-size: 20px;
-}
-
 body.touch-pad.landscape #nextCanvas {
-    width: 44px;
-    height: 44px;
+    width: 64px;
+    height: 64px;
 }
 
-body.touch-pad.landscape .game-stage > .hard-drop {
-    grid-area: ldock;
-    grid-column: 1;
-    grid-row: 3;
-    align-self: end;
-    justify-self: center;
+body.touch-pad.landscape .pad-dock {
+    display: flex;
     flex-direction: column;
-    width: 78px;
-    min-width: 78px;
-    height: min(124px, 34dvh);
-    padding: 10px 8px;
+    align-items: stretch;
+    align-self: end;
 }
 
-body.touch-pad.landscape .game-stage > .controls-main {
+/* Default (Pad Right): dedicated Hard Drop on left thumb, Rotate + arrows + Soft Drop on right thumb */
+body.touch-pad.landscape .pad-drop {
+    grid-area: ldock;
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    width: min(100%, clamp(160px, 16.5vw, 214px));
+    margin-bottom: clamp(46px, 8.5dvh, 92px);
+}
+
+body.touch-pad.landscape .pad-move {
     grid-area: rdock;
     grid-column: 3;
     grid-row: 3;
-    align-self: end;
-    justify-self: center;
-    gap: 6px;
+    justify-self: end;
+    width: min(100%, clamp(228px, 23vw, 288px));
+    gap: clamp(14px, 1.8dvh, 20px);
+    margin-bottom: clamp(18px, 4.5dvh, 48px);
 }
 
-body.touch-pad.hand-left.landscape .game-stage > .hard-drop {
-    grid-area: rdock;
-    grid-column: 3;
-}
-
-body.touch-pad.hand-left.landscape .game-stage > .controls-main {
+/* Swapped (Pad Left): Rotate + arrows + Soft Drop on left thumb, dedicated Hard Drop on right thumb */
+body.touch-pad.landscape.hand-left .pad-move {
     grid-area: ldock;
     grid-column: 1;
+    justify-self: start;
 }
 
-/* Short touch landscape (phones like 844x390) */
-@media (max-height: 460px) and (orientation: landscape) {
-    body.touch-pad.landscape .topbar {
-        padding: 3px 10px 1px;
-    }
-
-    body.touch-pad.landscape .brand-name {
-        font-size: 12px;
-    }
-
-    body.touch-pad.landscape .icon-btn {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-    }
-
-    body.touch-pad.landscape .icon-btn .ico {
-        width: 15px;
-        height: 15px;
-    }
-
-    body.touch-pad.landscape .stat-card {
-        padding: 5px 8px;
-        gap: 3px;
-    }
-
-    body.touch-pad.landscape .stat-meta {
-        display: none;
-    }
-
-    body.touch-pad.landscape .stat-v-hero {
-        font-size: 17px;
-    }
-
-    body.touch-pad.landscape .next-stage {
-        padding: 2px;
-    }
-
-    body.touch-pad.landscape #nextCanvas {
-        width: 34px;
-        height: 34px;
-    }
-
-    body.touch-pad.landscape .dpad {
-        gap: 5px;
-    }
-
-    body.touch-pad.landscape .dpad-btn:not(.hard-drop) {
-        width: 48px;
-        height: 44px;
-        border-radius: 11px;
-    }
-
-    body.touch-pad.landscape .rotate-btn {
-        min-width: 110px;
-        height: 36px;
-        border-radius: 11px;
-    }
-
-    body.touch-pad.landscape .game-stage > .hard-drop {
-        width: 68px;
-        min-width: 68px;
-        height: min(96px, 28dvh);
-        border-radius: 12px;
-    }
-
-    body.touch-pad.landscape .pad-ico {
-        width: 18px;
-        height: 18px;
-    }
-
-    body.touch-pad.landscape .pad-label {
-        font-size: 9px;
-    }
-
-    .game-foot {
-        padding-top: 1px;
-        padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
-    }
-
-    .game-credits {
-        font-size: 10px;
-    }
+body.touch-pad.landscape.hand-left .pad-drop {
+    grid-area: rdock;
+    grid-column: 3;
+    justify-self: end;
 }
 
 /* Overlays on very narrow screens & short landscape: expand below topbar so topbar stays accessible */

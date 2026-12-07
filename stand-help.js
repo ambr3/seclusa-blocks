@@ -10,7 +10,8 @@ window.STAND_COPY = {
     "Streak climbs on consecutive clearing locks, boosting score up to ×2.0.",
     "Vault charges on every cleared line and pays a bonus at 10.",
     "Pressure starts at your chosen slider level (1–100) and rises every 8 lines.",
-    "Touch: swipe horizontally to move, tap or swipe up to rotate, swipe down to soft-drop."
+    "Swipe (portrait & phones): drag left/right to move, tap or swipe up to rotate, drag down to soft-drop, flick down to hard-drop.",
+    "Tablet landscape: dedicated Hard Drop on one side, Rotate + arrows + Soft Drop on the other (swap sides in Settings)."
   ],
   "keys": [
     { "action": "Move", "caps": ["←", "→"] },

@@ -31,59 +31,61 @@ function mixHex(hex, toward, amount) {
     return `rgb(${Math.round(r + (tr - r) * amount)},${Math.round(g + (tg - g) * amount)},${Math.round(b + (tb - b) * amount)})`;
 }
 
-/** Refined geometric inlay motifs keep pieces readable for colour-blind players. */
-function drawTileMotif(ctx, px, py, size, colorIdx) {
-    if (size < 12) return;
+/** Refined geometric inlay motifs centered inside each circular puck for colour-blind players. */
+function drawTileMotif(ctx, cx, cy, circleR, colorIdx) {
+    const size = circleR * 2;
+    if (size < 13) return;
+    const px = cx - circleR;
+    const py = cy - circleR;
     const ink = CANVAS.ink;
     const inkSoft = CANVAS.inkSoft;
     const pattern = ((colorIdx - 1) % 9 + 9) % 9;
-    const cx = px + size * 0.5;
-    const cy = py + size * 0.5;
     ctx.save();
-    roundRect(ctx, px + 1, py + 1, size - 2, size - 2, Math.max(2, size * CELL_ROUND));
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(1, circleR - 1), 0, Math.PI * 2);
     ctx.clip();
     ctx.strokeStyle = ink;
     ctx.fillStyle = ink;
-    ctx.lineWidth = Math.max(1.25, size * 0.08);
+    ctx.lineWidth = Math.max(1.2, size * 0.095);
     ctx.lineCap = 'round';
     switch (pattern) {
         case 0:
             ctx.beginPath();
-            ctx.arc(cx, cy, size * 0.13, 0, Math.PI * 2);
+            ctx.arc(cx, cy, size * 0.14, 0, Math.PI * 2);
             ctx.fill();
             break;
         case 1:
             ctx.fillStyle = inkSoft;
-            ctx.fillRect(px + size * 0.24, py + size * 0.34, size * 0.52, Math.max(1.5, size * 0.09));
-            ctx.fillRect(px + size * 0.24, py + size * 0.57, size * 0.52, Math.max(1.5, size * 0.09));
+            ctx.fillRect(px + size * 0.25, py + size * 0.34, size * 0.5, Math.max(1.4, size * 0.1));
+            ctx.fillRect(px + size * 0.25, py + size * 0.56, size * 0.5, Math.max(1.4, size * 0.1));
             break;
         case 2:
             ctx.fillStyle = inkSoft;
-            ctx.fillRect(px + size * 0.34, py + size * 0.24, Math.max(1.5, size * 0.09), size * 0.52);
-            ctx.fillRect(px + size * 0.57, py + size * 0.24, Math.max(1.5, size * 0.09), size * 0.52);
+            ctx.fillRect(px + size * 0.34, py + size * 0.25, Math.max(1.4, size * 0.1), size * 0.5);
+            ctx.fillRect(px + size * 0.56, py + size * 0.25, Math.max(1.4, size * 0.1), size * 0.5);
             break;
         case 3:
             ctx.beginPath();
-            ctx.moveTo(px + size * 0.28, py + size * 0.72);
-            ctx.lineTo(px + size * 0.72, py + size * 0.28);
+            ctx.moveTo(px + size * 0.3, py + size * 0.7);
+            ctx.lineTo(px + size * 0.7, py + size * 0.3);
             ctx.stroke();
             break;
         case 4:
             ctx.beginPath();
-            ctx.moveTo(cx, py + size * 0.26);
-            ctx.lineTo(cx, py + size * 0.74);
-            ctx.moveTo(px + size * 0.26, cy);
-            ctx.lineTo(px + size * 0.74, cy);
+            ctx.moveTo(cx, py + size * 0.27);
+            ctx.lineTo(cx, py + size * 0.73);
+            ctx.moveTo(px + size * 0.27, cy);
+            ctx.lineTo(px + size * 0.73, cy);
             ctx.stroke();
             break;
         case 5:
             ctx.beginPath();
-            ctx.arc(cx, cy, size * 0.19, 0, Math.PI * 2);
+            ctx.arc(cx, cy, size * 0.2, 0, Math.PI * 2);
             ctx.stroke();
             break;
         case 6: {
-            const r = Math.max(1.1, size * 0.065);
-            [[0.31, 0.31], [0.69, 0.31], [0.31, 0.69], [0.69, 0.69]].forEach(([u, v]) => {
+            const r = Math.max(1.1, size * 0.07);
+            [[0.34, 0.34], [0.66, 0.34], [0.34, 0.66], [0.66, 0.66]].forEach(([u, v]) => {
                 ctx.beginPath();
                 ctx.arc(px + size * u, py + size * v, r, 0, Math.PI * 2);
                 ctx.fill();
@@ -92,9 +94,9 @@ function drawTileMotif(ctx, px, py, size, colorIdx) {
         }
         case 7:
             ctx.beginPath();
-            ctx.moveTo(px + size * 0.28, py + size * 0.4);
-            ctx.lineTo(cx, py + size * 0.6);
-            ctx.lineTo(px + size * 0.72, py + size * 0.4);
+            ctx.moveTo(px + size * 0.28, py + size * 0.41);
+            ctx.lineTo(cx, py + size * 0.61);
+            ctx.lineTo(px + size * 0.72, py + size * 0.41);
             ctx.stroke();
             break;
         default:
@@ -110,7 +112,7 @@ function drawTileMotif(ctx, px, py, size, colorIdx) {
     ctx.restore();
 }
 
-/** Crisp flat matte square tile with technical border and bold geometric tool glyph. */
+/** Distinctive Seclusa tile: crisp square outer outline with solid circular disc inside. */
 function drawBlockAt(ctx, px, py, size, colorIdx, opts = {}) {
     const color = COLORS[colorIdx] || '#888';
     const radius = Math.max(2, size * CELL_ROUND);
@@ -118,52 +120,78 @@ function drawBlockAt(ctx, px, py, size, colorIdx, opts = {}) {
     const clearing = opts.clearing === true;
     const clearT = opts.clearT || 0;
     const lockRatio = opts.lockRatio || 0;
+    const cx = px + size * 0.5;
+    const cy = py + size * 0.5;
+    const strokeW = size >= 24 ? 1.5 : 1.1;
 
     ctx.save();
 
     if (clearing) {
         const pulse = Math.sin(clearT * Math.PI);
-        const scale = 1 - Math.max(0, (clearT - 0.55) / 0.45) * 0.28;
+        const scale = 1 - Math.max(0, (clearT - 0.55) / 0.45) * 0.32;
         const inset = (size * (1 - scale)) * 0.5;
         const sx = px + inset;
         const sy = py + inset;
         const ss = size * scale;
         const sr = Math.max(1.5, ss * CELL_ROUND);
 
-        ctx.fillStyle = pulse > 0.45 ? CANVAS.flashHot : CANVAS.flashMid;
-        roundRect(ctx, sx, sy, ss, ss, sr);
-        ctx.fill();
-
         ctx.strokeStyle = CANVAS.rimClear;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = strokeW;
         roundRect(ctx, sx + 0.5, sy + 0.5, ss - 1, ss - 1, sr);
         ctx.stroke();
+
+        ctx.fillStyle = pulse > 0.45 ? CANVAS.flashHot : CANVAS.flashMid;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(1.5, ss * 0.36), 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
         return;
     }
 
-    /* Flat matte tile body — no 3D cube bevel or glossy highlight */
+    /* Subtle tinted square socket fill keeps multi-cell shapes unified */
+    ctx.save();
+    ctx.globalAlpha = active ? 0.18 : 0.12;
     ctx.fillStyle = color;
     roundRect(ctx, px, py, size, size, radius);
     ctx.fill();
+    ctx.restore();
 
-    /* Subtle dark tonal border for crisp separation between adjacent tiles */
-    ctx.strokeStyle = mixHex(color, 'black', 0.32);
+    /* Crisp square outer frame */
+    ctx.save();
+    if (active && lockRatio > 0) {
+        ctx.strokeStyle = `rgba(255,255,255,${(0.55 + lockRatio * 0.42).toFixed(2)})`;
+        ctx.lineWidth = Math.max(1.75, strokeW + 0.4);
+    } else if (active) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = strokeW + 0.25;
+        ctx.globalAlpha = 0.98;
+    } else {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = strokeW;
+        ctx.globalAlpha = 0.78;
+    }
+    const half = ctx.lineWidth * 0.5;
+    roundRect(ctx, px + half, py + half, size - ctx.lineWidth, size - ctx.lineWidth, radius);
+    ctx.stroke();
+    ctx.restore();
+
+    /* Solid circular puck seated cleanly inside the square outline */
+    const circleR = Math.max(2, size * 0.36);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, circleR, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Crisp tonal rim around the inner circular disc */
+    ctx.strokeStyle = active && lockRatio > 0
+        ? `rgba(255,255,255,${(0.45 + lockRatio * 0.45).toFixed(2)})`
+        : mixHex(color, 'black', 0.28);
     ctx.lineWidth = 1;
-    roundRect(ctx, px + 0.5, py + 0.5, size - 1, size - 1, radius);
+    ctx.beginPath();
+    ctx.arc(cx, cy, circleR - 0.5, 0, Math.PI * 2);
     ctx.stroke();
 
-    drawTileMotif(ctx, px, py, size, colorIdx);
-
-    /* Active piece: clean high-contrast outline + lock-delay edge pulse */
-    if (active) {
-        ctx.strokeStyle = lockRatio > 0
-            ? `rgba(255,255,255,${(0.45 + lockRatio * 0.52).toFixed(2)})`
-            : 'rgba(255,255,255,0.52)';
-        ctx.lineWidth = lockRatio > 0 ? 2 : 1.5;
-        roundRect(ctx, px + 0.75, py + 0.75, size - 1.5, size - 1.5, radius);
-        ctx.stroke();
-    }
+    drawTileMotif(ctx, cx, cy, circleR, colorIdx);
 
     ctx.restore();
 }
@@ -176,25 +204,32 @@ function drawBlock(ctx, block, x, y, colorIdx, opts = {}) {
     drawBlockAt(ctx, px, py, size, colorIdx, opts);
 }
 
-/** Crisp wireframe ghost cell with corner accents. */
+/** Crisp wireframe ghost cell echoing the square-outline + inner-circle geometry. */
 function drawGhost(ctx, block, x, y, colorIdx) {
     const color = COLORS[colorIdx] || CANVAS.ghost;
-    const pad = Math.max(1.75, block * 0.085);
+    const pad = Math.max(1.75, block * 0.08);
     const px = x * block + pad;
     const py = y * block + pad;
     const size = block - pad * 2;
-    const radius = Math.max(2.5, size * CELL_ROUND);
+    const radius = Math.max(2, size * CELL_ROUND);
+    const cx = px + size * 0.5;
+    const cy = py + size * 0.5;
 
     ctx.save();
-    ctx.globalAlpha = 0.14;
+    ctx.globalAlpha = 0.08;
     ctx.fillStyle = color;
     roundRect(ctx, px, py, size, size, radius);
     ctx.fill();
 
-    ctx.globalAlpha = 0.72;
+    ctx.globalAlpha = 0.68;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, px + 0.5, py + 0.5, size - 1, size - 1, radius);
+    ctx.lineWidth = 1.25;
+    roundRect(ctx, px + 0.6, py + 0.6, size - 1.2, size - 1.2, radius);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.42;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2, size * 0.34), 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 }

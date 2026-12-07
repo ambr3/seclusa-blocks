@@ -204,9 +204,15 @@ export class Blockfall {
         const touch = safeMatchMedia('(pointer: coarse)')
             || safeMatchMedia('(hover: none)')
             || (navigator.maxTouchPoints > 0 && safeMatchMedia('(max-width: 1100px)'));
-        const landscape = safeMatchMedia('(orientation: landscape)');
-        document.body.classList.toggle('touch-pad', touch);
+        const vv = window.visualViewport;
+        const vw = vv ? vv.width : window.innerWidth;
+        const vh = vv ? vv.height : window.innerHeight;
+        const landscape = safeMatchMedia('(orientation: landscape)') || vw > vh;
+        const tabletSize = Math.min(vw, vh) >= 560 && Math.max(vw, vh) >= 900;
+        const showTabletPad = touch && landscape && tabletSize;
+        document.body.classList.toggle('touch-device', touch);
         document.body.classList.toggle('landscape', landscape);
+        document.body.classList.toggle('touch-pad', showTabletPad);
     }
 
     resize() {
@@ -799,6 +805,7 @@ export class Blockfall {
     syncHandUI() {
         const left = this.handMode === 'left';
         document.body.classList.toggle('hand-left', left);
+        document.body.classList.toggle('hand-right', !left);
         [
             ['handLeftBtn', left],
             ['handRightBtn', !left],

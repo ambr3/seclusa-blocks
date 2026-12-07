@@ -2,6 +2,13 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.1.6
+
+### Changed
+- Redesigned playfield and Next preview tiles as crisp square outer outlines with solid circular pucks and geometric color-blind glyphs inside (matching ghost preview geometry).
+- Rebuilt touch controls for tablet/iPad landscape ergonomics: large, generously spaced thumb pads lifted into the natural lower-bezel thumb arc, with an isolated **Drop** pad on the left thumb and **Rotate**, **← / →**, and **Soft drop** stacked on the right thumb (`Pad Left` / `Pad Right` swaps sides).
+- Removed on-screen touch buttons in portrait and phone modes so the playfield uses full height, and upgraded board swipe gestures with cell-scaled horizontal drag, tap/swipe-up rotate, continuous soft-drop drag, and fast flick-down hard drop.
+
 ## 0.1.5
 
 ### Changed

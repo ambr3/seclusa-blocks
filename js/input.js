@@ -158,14 +158,19 @@ export function bindInput(game) {
 }
 
 function bindBoardGestures(game) {
-    const board = document.getElementById('gameBoard');
-    if (!board) return;
+    const surface = document.querySelector('.board-panel') || document.getElementById('gameBoard');
+    if (!surface) return;
     let activeId = null;
-    let startX = 0;
-    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+    let stepX = 0;
+    let stepY = 0;
     let startT = 0;
-    let moved = false;
-    const THRESH = 28;
+    let lastY = 0;
+    let lastT = 0;
+    let peakVy = 0;
+    let movedX = false;
+    let softDropped = 0;
 
     const findTouch = (list, id) => {
         for (let i = 0; i < list.length; i++) {
@@ -174,29 +179,66 @@ function bindBoardGestures(game) {
         return null;
     };
 
-    board.addEventListener('touchstart', (e) => {
-        if (activeId !== null || e.touches.length !== 1) return;
+    const horizontalStep = () => Math.max(20, Math.min(34, Math.round((game.block || 28) * 0.82)));
+    const verticalStep = () => Math.max(20, Math.min(32, Math.round((game.block || 28) * 0.78)));
+
+    surface.addEventListener('touchstart', (e) => {
+        if (activeId !== null || e.touches.length !== 1 || game.gameState !== 'playing') return;
+        const target = e.target;
+        if (target && typeof target.closest === 'function'
+            && target.closest('button, input, label, select, a, .overlay, .stand-sheet')) {
+            return;
+        }
         const t = e.touches[0];
+        const now = performance.now();
         activeId = t.identifier;
-        startX = t.clientX;
-        startY = t.clientY;
-        startT = performance.now();
-        moved = false;
+        originX = t.clientX;
+        originY = t.clientY;
+        stepX = t.clientX;
+        stepY = t.clientY;
+        startT = now;
+        lastY = t.clientY;
+        lastT = now;
+        peakVy = 0;
+        movedX = false;
+        softDropped = 0;
     }, { passive: true });
 
-    board.addEventListener('touchmove', (e) => {
+    surface.addEventListener('touchmove', (e) => {
         if (activeId === null || game.gameState !== 'playing') return;
         const t = findTouch(e.touches, activeId);
         if (!t) return;
-        const dx = t.clientX - startX;
-        const dy = t.clientY - startY;
-        if (Math.abs(dx) < THRESH && Math.abs(dy) < THRESH) return;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= THRESH) {
+
+        const now = performance.now();
+        const dtMove = Math.max(1, now - lastT);
+        const vy = (t.clientY - lastY) / dtMove;
+        if (vy > peakVy) peakVy = vy;
+        lastY = t.clientY;
+        lastT = now;
+
+        const dx = t.clientX - stepX;
+        const dy = t.clientY - stepY;
+        const hx = horizontalStep();
+        const vyStep = verticalStep();
+
+        if (Math.abs(dx) >= hx && Math.abs(dx) >= Math.abs(dy) * 1.1) {
             e.preventDefault();
-            game.move(dx > 0 ? 1 : -1);
-            startX = t.clientX;
-            startY = t.clientY;
-            moved = true;
+            const dir = dx > 0 ? 1 : -1;
+            const steps = Math.min(4, Math.floor(Math.abs(dx) / hx));
+            for (let i = 0; i < steps; i++) game.move(dir);
+            stepX += dir * steps * hx;
+            stepY = t.clientY;
+            movedX = true;
+            return;
+        }
+
+        if (!movedX && dy >= vyStep && dy > Math.abs(dx) * 1.25
+            && (now - startT >= 115 || dy >= vyStep * 2)) {
+            e.preventDefault();
+            const steps = Math.min(3, Math.floor(dy / vyStep));
+            for (let i = 0; i < steps; i++) game.softDrop();
+            stepY += steps * vyStep;
+            softDropped += steps;
         }
     }, { passive: false });
 
@@ -205,18 +247,34 @@ function bindBoardGestures(game) {
         const t = findTouch(e.changedTouches, activeId);
         if (!t) return;
         activeId = null;
-        if (cancelled || game.gameState !== 'playing' || moved) return;
-        const dx = t.clientX - startX;
-        const dy = t.clientY - startY;
-        const dt = performance.now() - startT;
-        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) >= THRESH) {
-            if (dy < 0) game.rotate();
-            else game.softDrop();
-        } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 220) {
+        if (cancelled || game.gameState !== 'playing') return;
+
+        const totalDx = t.clientX - originX;
+        const totalDy = t.clientY - originY;
+        const dt = Math.max(1, performance.now() - startT);
+
+        if (movedX) return;
+
+        /* Fast downward flick -> hard drop */
+        if (totalDy >= 48 && totalDy > Math.abs(totalDx) * 1.5
+            && dt < 220 && softDropped <= 2
+            && (peakVy >= 0.45 || totalDy / dt >= 0.35)) {
+            game.hardDrop();
+            return;
+        }
+
+        if (softDropped > 0) return;
+
+        /* Tap or upward swipe -> rotate; short downward nudge -> single soft drop */
+        if (Math.abs(totalDx) < 14 && Math.abs(totalDy) < 14 && dt < 260) {
             game.rotate();
+        } else if (totalDy <= -30 && Math.abs(totalDy) > Math.abs(totalDx) * 1.35) {
+            game.rotate();
+        } else if (totalDy >= 28 && totalDy > Math.abs(totalDx) * 1.35) {
+            game.softDrop();
         }
     };
 
-    board.addEventListener('touchend', (e) => endGesture(e, false), { passive: true });
-    board.addEventListener('touchcancel', (e) => endGesture(e, true), { passive: true });
+    surface.addEventListener('touchend', (e) => endGesture(e, false), { passive: true });
+    surface.addEventListener('touchcancel', (e) => endGesture(e, true), { passive: true });
 }
