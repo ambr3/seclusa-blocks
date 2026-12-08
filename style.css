@@ -40,15 +40,11 @@
     --bf-canvas-guide: rgba(196, 94, 18, 0.06);
     --bf-canvas-ink: rgba(255, 255, 255, 0.56);
     --bf-canvas-ink-soft: rgba(255, 255, 255, 0.34);
-    --bf-canvas-rim: rgba(10, 12, 18, 0.16);
     --bf-canvas-rim-clear: rgba(255, 255, 255, 0.92);
     --bf-canvas-juice: rgba(234, 88, 12, 1);
     --bf-canvas-flash-hot: #ffffff;
     --bf-canvas-flash-mid: #fb923c;
-    --bf-canvas-flash-cool: #c2410c;
     --bf-canvas-ghost: #0a0a0a;
-    --bf-canvas-next-well-top: #f2f3f7;
-    --bf-canvas-next-well-bot: #e9ebf1;
 }
 
 [data-theme='dark'] {
@@ -80,15 +76,11 @@
     --bf-canvas-guide: rgba(255, 255, 255, 0.038);
     --bf-canvas-ink: rgba(255, 255, 255, 0.44);
     --bf-canvas-ink-soft: rgba(255, 255, 255, 0.24);
-    --bf-canvas-rim: rgba(0, 0, 0, 0.36);
     --bf-canvas-rim-clear: rgba(255, 255, 255, 0.92);
     --bf-canvas-juice: rgba(240, 154, 69, 1);
     --bf-canvas-flash-hot: #fff7ed;
     --bf-canvas-flash-mid: #fdba74;
-    --bf-canvas-flash-cool: #f97316;
     --bf-canvas-ghost: #f5f5f5;
-    --bf-canvas-next-well-top: #101219;
-    --bf-canvas-next-well-bot: #0a0b10;
 }
 
 .hidden {
@@ -103,22 +95,12 @@
 
 html,
 body {
-    height: 100%;
     height: 100dvh;
-    overscroll-behavior: none;
-    touch-action: manipulation;
 }
 
 body {
-    font-family: var(--font-sans);
     font-weight: 500;
-    background: transparent;
-    color: var(--text);
-    overflow: hidden;
-    padding-top: var(--safe-top);
-    padding-right: var(--safe-right);
-    padding-bottom: 0;
-    padding-left: var(--safe-left);
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
     position: relative;
 }
 
@@ -243,18 +225,15 @@ body {
     display: none;
 }
 
-.icon-btn.muted,
 .icon-btn[aria-pressed="false"] {
     color: var(--text-dim);
     opacity: 0.68;
 }
 
-.icon-btn.muted .ico-on,
 .icon-btn[aria-pressed="false"] .ico-on {
     display: none;
 }
 
-.icon-btn.muted .ico-off,
 .icon-btn[aria-pressed="false"] .ico-off {
     display: block;
 }
@@ -915,7 +894,7 @@ body.touch-pad .hand-toggle {
 }
 
 .seg-btn {
-    min-height: 32px;
+    min-height: 38px;
     padding: 6px 8px;
     border-radius: 7px;
     font-size: 11px;
@@ -925,6 +904,10 @@ body.touch-pad .hand-toggle {
     color: var(--text-dim);
     transition: background 0.14s ease, color 0.14s ease;
     touch-action: manipulation;
+}
+
+body.touch-pad .seg-btn {
+    min-height: 44px;
 }
 
 .seg-btn:hover {
@@ -1416,11 +1399,6 @@ body.touch-device .key-legend {
         display: none;
     }
 
-    .icon-btn {
-        width: 34px;
-        height: 34px;
-    }
-
     .stat-card {
         padding: 6px 6px;
     }
@@ -1434,8 +1412,10 @@ body.touch-device .key-legend {
     }
 }
 
-/* Short landscape (phones like 844x390 / 932x430): button-free swipe mode with compact side rails */
-@media (max-height: 559px) and (orientation: landscape) {
+/* Short landscape phones (e.g. 844x390 / 932x430): button-free swipe mode with compact side rails.
+ * Scoped away from wide non-touch desktop windows (>= 860px) so 1280x540 keeps full desktop rails. */
+@media (max-width: 859px) and (max-height: 559px) and (orientation: landscape),
+       (pointer: coarse) and (max-height: 559px) and (orientation: landscape) {
     .topbar {
         max-width: none;
         padding: 3px 12px 1px;
@@ -1477,26 +1457,18 @@ body.touch-device .key-legend {
 
     .card-score {
         grid-area: score;
-        grid-column: 1;
-        grid-row: 1;
     }
 
     .card-vault {
         grid-area: vault;
-        grid-column: 1;
-        grid-row: 2;
     }
 
     .board-panel {
         grid-area: board;
-        grid-column: 2;
-        grid-row: 1 / 4;
     }
 
     .card-next {
         grid-area: next;
-        grid-column: 3;
-        grid-row: 1;
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
@@ -1515,8 +1487,6 @@ body.touch-device .key-legend {
 
     .card-streak {
         grid-area: streak;
-        grid-column: 3;
-        grid-row: 2;
     }
 
     .stat-card {
@@ -1544,7 +1514,7 @@ body.touch-device .key-legend {
 
     .game-foot {
         padding-top: 1px;
-        padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
+        padding-bottom: max(2px, var(--safe-bottom));
     }
 
     .game-credits {
@@ -1596,26 +1566,18 @@ body.touch-pad.landscape .card-streak {
 
 body.touch-pad.landscape .card-score {
     grid-area: score;
-    grid-column: 1;
-    grid-row: 1;
 }
 
 body.touch-pad.landscape .card-vault {
     grid-area: vault;
-    grid-column: 1;
-    grid-row: 2;
 }
 
 body.touch-pad.landscape .board-panel {
     grid-area: board;
-    grid-column: 2;
-    grid-row: 1 / 4;
 }
 
 body.touch-pad.landscape .card-next {
     grid-area: next;
-    grid-column: 3;
-    grid-row: 1;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -1634,8 +1596,6 @@ body.touch-pad.landscape .card-next .next-piece-name {
 
 body.touch-pad.landscape .card-streak {
     grid-area: streak;
-    grid-column: 3;
-    grid-row: 2;
 }
 
 body.touch-pad.landscape #nextCanvas {
@@ -1653,8 +1613,6 @@ body.touch-pad.landscape .pad-dock {
 /* Default (Pad Right): dedicated Hard Drop on left thumb, Rotate + arrows + Soft Drop on right thumb */
 body.touch-pad.landscape .pad-drop {
     grid-area: ldock;
-    grid-column: 1;
-    grid-row: 3;
     justify-self: start;
     width: min(100%, clamp(160px, 16.5vw, 214px));
     margin-bottom: clamp(46px, 8.5dvh, 92px);
@@ -1662,8 +1620,6 @@ body.touch-pad.landscape .pad-drop {
 
 body.touch-pad.landscape .pad-move {
     grid-area: rdock;
-    grid-column: 3;
-    grid-row: 3;
     justify-self: end;
     width: min(100%, clamp(228px, 23vw, 288px));
     gap: clamp(14px, 1.8dvh, 20px);
@@ -1673,26 +1629,38 @@ body.touch-pad.landscape .pad-move {
 /* Swapped (Pad Left): Rotate + arrows + Soft Drop on left thumb, dedicated Hard Drop on right thumb */
 body.touch-pad.landscape.hand-left .pad-move {
     grid-area: ldock;
-    grid-column: 1;
     justify-self: start;
 }
 
 body.touch-pad.landscape.hand-left .pad-drop {
     grid-area: rdock;
-    grid-column: 3;
     justify-self: end;
 }
 
-/* Overlays on very narrow screens & short landscape: expand below topbar so topbar stays accessible */
+/* Overlays on very narrow screens & short landscape: flush between topbar and licence footer */
 @media (max-width: 350px), (max-height: 540px) {
     .overlay {
         position: fixed;
-        top: calc(var(--safe-top) + 42px);
+        top: calc(var(--safe-top) + 48px);
         right: 0;
-        bottom: 0;
+        bottom: calc(var(--safe-bottom) + 24px);
         left: 0;
         z-index: 35;
-        padding: 8px max(14px, var(--safe-right)) max(12px, var(--safe-bottom)) max(14px, var(--safe-left));
+        padding: 8px max(14px, var(--safe-right)) 8px max(14px, var(--safe-left));
+    }
+}
+
+@media (max-width: 350px) {
+    .overlay {
+        top: calc(var(--safe-top) + 46px);
+    }
+}
+
+@media (max-width: 859px) and (max-height: 540px) and (orientation: landscape),
+       (pointer: coarse) and (max-height: 540px) and (orientation: landscape) {
+    .overlay {
+        top: calc(var(--safe-top) + 34px);
+        bottom: calc(var(--safe-bottom) + 23px);
     }
 }
 

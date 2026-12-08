@@ -33,7 +33,7 @@ function pressureTierFor(level) {
     return { label: 'Brutal', tier: 'brutal' };
 }
 
-export class Blockfall {
+class Blockfall {
     constructor() {
         this.canvas = document.getElementById('gameCanvas');
         this.nextCanvas = document.getElementById('nextCanvas');
@@ -805,7 +805,6 @@ export class Blockfall {
     syncHandUI() {
         const left = this.handMode === 'left';
         document.body.classList.toggle('hand-left', left);
-        document.body.classList.toggle('hand-right', !left);
         [
             ['handLeftBtn', left],
             ['handRightBtn', !left],
@@ -916,14 +915,12 @@ export class Blockfall {
             const musicOff = masterOff || this.audio.musicMuted;
             const sfxOff = masterOff || this.audio.sfxMuted;
             if (music) {
-                music.classList.toggle('muted', musicOff);
                 music.setAttribute('aria-pressed', musicOff ? 'false' : 'true');
-                music.title = masterOff ? 'Music (All sound off in App settings)' : (musicOff ? 'Music off' : 'Music on');
+                music.title = masterOff ? 'Music (All sound off in Settings)' : (musicOff ? 'Music off' : 'Music on');
             }
             if (sfx) {
-                sfx.classList.toggle('muted', sfxOff);
                 sfx.setAttribute('aria-pressed', sfxOff ? 'false' : 'true');
-                sfx.title = masterOff ? 'Effects (All sound off in App settings)' : (sfxOff ? 'Effects on' : 'Effects off');
+                sfx.title = masterOff ? 'Effects (All sound off in Settings)' : (sfxOff ? 'Effects off' : 'Effects on');
             }
         };
         document.getElementById('musicBtn')?.addEventListener('click', () => {

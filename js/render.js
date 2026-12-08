@@ -19,16 +19,14 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.closePath();
 }
 
-function mixHex(hex, toward, amount) {
+function darkenHex(hex, amount) {
     const h = hex.replace('#', '');
     if (!/^[0-9a-fA-F]{6}$/.test(h)) return hex;
-    const tr = toward === 'white' ? 255 : 0;
-    const tg = toward === 'white' ? 255 : 0;
-    const tb = toward === 'white' ? 255 : 0;
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    return `rgb(${Math.round(r + (tr - r) * amount)},${Math.round(g + (tg - g) * amount)},${Math.round(b + (tb - b) * amount)})`;
+    const scale = 1 - amount;
+    const r = Math.round(parseInt(h.slice(0, 2), 16) * scale);
+    const g = Math.round(parseInt(h.slice(2, 4), 16) * scale);
+    const b = Math.round(parseInt(h.slice(4, 6), 16) * scale);
+    return `rgb(${r},${g},${b})`;
 }
 
 /** Refined geometric inlay motifs centered inside each circular puck for colour-blind players. */
@@ -185,7 +183,7 @@ function drawBlockAt(ctx, px, py, size, colorIdx, opts = {}) {
     /* Crisp tonal rim around the inner circular disc */
     ctx.strokeStyle = active && lockRatio > 0
         ? `rgba(255,255,255,${(0.45 + lockRatio * 0.45).toFixed(2)})`
-        : mixHex(color, 'black', 0.28);
+        : darkenHex(color, 0.28);
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(cx, cy, circleR - 0.5, 0, Math.PI * 2);

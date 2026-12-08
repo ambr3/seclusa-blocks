@@ -1,6 +1,6 @@
 window.STAND_COPY = {
   "sounds": [
-    { "label": "All sound", "key": "ssc.pref_key_sound_enabled" },
+    { "label": "All sound", "key": "blockfall-sound-enabled", "legacyKey": "ssc.pref_key_sound_enabled" },
     { "label": "Music", "key": "blockfall-music-muted", "on": "false", "off": "true", "defaultOn": false },
     { "label": "Effects", "key": "blockfall-sfx-muted", "on": "false", "off": "true" }
   ],

@@ -32,7 +32,8 @@ export const RUN_KEY = 'blockfall-game-state';
 export const RUN_SAVE_VERSION = 2;
 export const MUSIC_MUTE_KEY = 'blockfall-music-muted';
 export const SFX_MUTE_KEY = 'blockfall-sfx-muted';
-export const MASTER_SOUND_KEY = 'ssc.pref_key_sound_enabled';
+export const MASTER_SOUND_KEY = 'blockfall-sound-enabled';
+export const LEGACY_MASTER_SOUND_KEY = 'ssc.pref_key_sound_enabled';
 
 export function prefersReducedMotion() {
     try {

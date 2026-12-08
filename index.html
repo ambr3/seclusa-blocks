@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <!--
-        `frame-ancestors` is deliberately absent: browsers ignore it in a <meta> tag.
-        The local dev server sends X-Frame-Options: SAMEORIGIN. GitHub Pages sends neither.
-        frame-src 'none' stays: Blocks frames nothing.
+        `frame-ancestors` is deliberately absent: browsers ignore it in a <meta> tag,
+        and GitHub Pages does not set framing headers. frame-src 'none' stays: Blocks frames nothing.
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'; worker-src 'self'; require-trusted-types-for 'script'; trusted-types seclusa-sw; upgrade-insecure-requests">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self'; worker-src 'self'; require-trusted-types-for 'script'; trusted-types seclusa-sw; upgrade-insecure-requests">
     <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
@@ -31,7 +30,7 @@
     <link rel="stylesheet" href="seclusa-base.css">
     <link rel="stylesheet" href="mono.css">
     <link rel="stylesheet" href="style.css">
-    <meta name="version" content="0.1.6">
+    <meta name="version" content="0.1.7">
     <link rel="stylesheet" href="stand.css">
 </head>
 <body>
@@ -95,28 +94,28 @@
             </div>
         </header>
 
-        <main class="game-container game-stage" id="gameStage">
+        <main class="game-stage">
             <section class="panel stat-card card-score" aria-label="Score">
                 <div class="card-head">
                     <span class="stat-k">Score</span>
                     <span class="pressure-pill" id="pressureBadge" data-tier="easy">
-                        <span class="pressure-code">P<span id="levelDisplay">1</span></span>
+                        <span>P<span id="levelDisplay">1</span></span>
                         <span class="pressure-tier" id="pressureTier">Easy</span>
                     </span>
                 </div>
                 <div class="stat-v stat-v-hero" id="scoreDisplay">0</div>
-                <div class="stat-s stat-meta">
-                    <span class="meta-pair meta-best"><span class="meta-k">Best</span> <strong id="bestDisplay">—</strong></span>
+                <div class="stat-meta">
+                    <span class="meta-pair"><span class="meta-k">Best</span> <strong id="bestDisplay">—</strong></span>
                     <span class="meta-pair meta-lines"><span class="meta-k">Lines</span> <strong id="linesDisplay">0</strong></span>
                 </div>
             </section>
 
-            <section class="panel stat-card card-vault" id="vaultBox" aria-label="Vault progress">
+            <section class="panel stat-card card-vault" aria-label="Vault progress">
                 <div class="card-head">
                     <span class="stat-k">Vault</span>
                     <span class="stat-v stat-v-sm" id="vaultDisplay">0/10</span>
                 </div>
-                <div class="arcade-meter vault-meter" aria-hidden="true">
+                <div class="arcade-meter" aria-hidden="true">
                     <div class="arcade-meter-fill" id="vaultMeterFill"></div>
                 </div>
                 <span class="stat-foot">Bonus every 10 lines</span>
@@ -127,16 +126,16 @@
                     <span class="stat-k">Controls</span>
                 </div>
                 <ul class="key-list">
-                    <li><span class="key-label">Move</span><span class="key-caps"><kbd>←</kbd><kbd>→</kbd></span></li>
-                    <li><span class="key-label">Rotate</span><span class="key-caps"><kbd>↑</kbd></span></li>
-                    <li><span class="key-label">Soft drop</span><span class="key-caps"><kbd>↓</kbd></span></li>
-                    <li><span class="key-label">Hard drop</span><span class="key-caps"><kbd>Space</kbd></span></li>
-                    <li><span class="key-label">Pause</span><span class="key-caps"><kbd>P</kbd></span></li>
+                    <li><span>Move</span><span class="key-caps"><kbd>←</kbd><kbd>→</kbd></span></li>
+                    <li><span>Rotate</span><span class="key-caps"><kbd>↑</kbd></span></li>
+                    <li><span>Soft drop</span><span class="key-caps"><kbd>↓</kbd></span></li>
+                    <li><span>Hard drop</span><span class="key-caps"><kbd>Space</kbd></span></li>
+                    <li><span>Pause</span><span class="key-caps"><kbd>P</kbd></span></li>
                 </ul>
             </aside>
 
             <section class="board-panel" aria-label="Playfield">
-                <div class="game-board vault-frame" id="gameBoard">
+                <div class="game-board" id="gameBoard">
                     <canvas id="gameCanvas"></canvas>
                     <div class="board-toast hidden" id="boardToast" aria-live="polite" aria-atomic="true"></div>
 
@@ -166,8 +165,8 @@
                                 </label>
 
                                 <div class="hand-toggle" role="group" aria-label="Tablet thumb layout">
-                                    <button class="seg-btn hand-btn" id="handLeftBtn" type="button" aria-pressed="false">Pad Left</button>
-                                    <button class="seg-btn hand-btn" id="handRightBtn" type="button" aria-pressed="true">Pad Right</button>
+                                    <button class="seg-btn" id="handLeftBtn" type="button" aria-pressed="false">Pad Left</button>
+                                    <button class="seg-btn" id="handRightBtn" type="button" aria-pressed="true">Pad Right</button>
                                 </div>
                             </div>
 
@@ -182,7 +181,7 @@
                     </div>
 
                     <div class="overlay hidden" id="pauseOverlay">
-                        <div class="overlay-panel overlay-pause">
+                        <div class="overlay-panel">
                             <div class="overlay-header">
                                 <span class="overlay-kicker">Run held</span>
                                 <h2>Paused</h2>
@@ -202,8 +201,8 @@
                                 </div>
                             </div>
                             <div class="hand-toggle" role="group" aria-label="Tablet thumb layout">
-                                <button class="seg-btn hand-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Pad Left</button>
-                                <button class="seg-btn hand-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Pad Right</button>
+                                <button class="seg-btn" id="pauseHandLeftBtn" type="button" aria-pressed="false">Pad Left</button>
+                                <button class="seg-btn" id="pauseHandRightBtn" type="button" aria-pressed="true">Pad Right</button>
                             </div>
                             <div class="overlay-actions">
                                 <button class="btn btn-primary" id="resumeBtn" type="button">Resume</button>
@@ -213,7 +212,7 @@
                     </div>
 
                     <div class="overlay hidden" id="gameOverOverlay">
-                        <div class="overlay-panel overlay-gameover">
+                        <div class="overlay-panel">
                             <div class="overlay-header">
                                 <span class="overlay-new-best hidden" id="newBestBanner">New best</span>
                                 <h2>Game Over</h2>
@@ -244,7 +243,7 @@
                 </div>
             </section>
 
-            <section class="panel stat-card card-next stat-next" aria-label="Next piece">
+            <section class="panel stat-card card-next" aria-label="Next piece">
                 <div class="card-head">
                     <span class="stat-k">Next</span>
                     <span class="next-piece-name" id="nextPieceName">—</span>
@@ -265,7 +264,7 @@
                 <span class="stat-foot">Consecutive clears up to ×2.0</span>
             </section>
 
-            <div class="pad-dock pad-drop" id="padDrop" role="group" aria-label="Hard drop control">
+            <div class="pad-dock pad-drop" role="group" aria-label="Hard drop control">
                 <button class="pad-key hard-drop" id="hardDropBtn" type="button" aria-label="Hard drop">
                     <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M7 5l5 5 5-5" />
@@ -276,7 +275,7 @@
                 </button>
             </div>
 
-            <div class="pad-dock pad-move" id="padMove" role="group" aria-label="Rotate and movement controls">
+            <div class="pad-dock pad-move" role="group" aria-label="Rotate and movement controls">
                 <button class="pad-key rotate-btn" id="rotateBtn" type="button" aria-label="Rotate">
                     <svg class="pad-ico" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20 11a8 8 0 1 0-2.3 5.65" />

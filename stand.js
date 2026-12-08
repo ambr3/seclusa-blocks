@@ -10,11 +10,12 @@
 
     var copy = window.STAND_COPY || {};
     var SVG_NS = "http://www.w3.org/2000/svg";
-    var KEY_SOUND = "ssc.pref_key_sound_enabled";
+    var KEY_SOUND = "blockfall-sound-enabled";
+    var LEGACY_KEY_SOUND = "ssc.pref_key_sound_enabled";
     var KEY_NIGHT = "ssc.pref_key_night_mode";
-    var KEY_PALETTE = "ssc.pref_key_theme_color";
     var KEY_HAND = "blockfall-hand";
     var NIGHTS = ["system", "light", "dark"];
+    /* Only app-owned keys — never delete shared ssc.pref_key_* keys used by sibling Seclusa apps. */
     var APP_KEYS = [
         "blockfall-difficulty",
         KEY_HAND,
@@ -22,9 +23,7 @@
         "blockfall-game-state",
         "blockfall-music-muted",
         "blockfall-sfx-muted",
-        KEY_SOUND,
-        KEY_NIGHT,
-        KEY_PALETTE
+        KEY_SOUND
     ];
 
     function read(key, fallback) {
@@ -51,7 +50,7 @@
         } catch (err) {
             /* older browsers */
         }
-        if ((key === KEY_NIGHT || key === KEY_PALETTE)
+        if (key === KEY_NIGHT
             && window.SeclusaGameTheme && typeof window.SeclusaGameTheme.apply === "function") {
             window.SeclusaGameTheme.apply();
         }
@@ -66,16 +65,20 @@
 
     function soundSpecs() {
         if (copy.sounds && copy.sounds.length) return copy.sounds;
-        return [{ label: "All sound", key: KEY_SOUND }];
+        return [{ label: "All sound", key: KEY_SOUND, legacyKey: LEGACY_KEY_SOUND }];
     }
 
     function soundIsOn(spec) {
         var raw = read(spec.key, null);
+        if (raw === null && spec.legacyKey) {
+            var legacy = read(spec.legacyKey, null);
+            if (legacy !== null) raw = legacy;
+        }
         if (spec.on) {
             if (raw === null) return spec.defaultOn !== false;
             return raw === spec.on;
         }
-        return read(spec.key, "true") !== "false";
+        return raw !== "false";
     }
 
     function soundStored(spec, turnOn) {
@@ -91,7 +94,9 @@
         }
         var keys = APP_KEYS.slice();
         soundSpecs().forEach(function (spec) {
-            if (spec.key && keys.indexOf(spec.key) < 0) keys.push(spec.key);
+            if (spec.key && spec.key.indexOf("ssc.") !== 0 && keys.indexOf(spec.key) < 0) {
+                keys.push(spec.key);
+            }
         });
         keys.forEach(function (key) {
             try {
@@ -343,12 +348,7 @@
 
     function boot() {
         triggerBtn = document.getElementById("settingsBtn");
-        if (!triggerBtn) {
-            triggerBtn = el("button", "stand-more", "Settings");
-            triggerBtn.type = "button";
-            triggerBtn.setAttribute("aria-label", "App settings");
-            document.body.appendChild(triggerBtn);
-        }
+        if (!triggerBtn) return;
         triggerBtn.setAttribute("aria-expanded", "false");
         triggerBtn.addEventListener("click", open);
         document.addEventListener("keydown", onKeydown);

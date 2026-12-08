@@ -1,5 +1,5 @@
 import { safeGet, safeSet } from './storage.js';
-import { MUSIC_MUTE_KEY, SFX_MUTE_KEY, MASTER_SOUND_KEY } from './constants.js';
+import { MUSIC_MUTE_KEY, SFX_MUTE_KEY, MASTER_SOUND_KEY, LEGACY_MASTER_SOUND_KEY } from './constants.js';
 
 const MELODY = [
     [329.63, 0.08], [246.94, 0.08], [329.63, 0.08], [392.00, 0.16],
@@ -21,12 +21,24 @@ export class AudioEngine {
         const musicPref = safeGet(MUSIC_MUTE_KEY);
         this.musicMuted = musicPref === null ? true : musicPref === 'true';
         this.sfxMuted = safeGet(SFX_MUTE_KEY) === 'true';
-        this.masterMuted = safeGet(MASTER_SOUND_KEY) === 'false';
+        this.masterMuted = this.readMasterMuted();
         this.initialized = false;
         this.musicTimer = null;
         this.musicIndex = 0;
         this.musicPlaying = false;
         this.watchMasterSound();
+    }
+
+    /** Non-destructive one-time read fallback from legacy shared sound pref. */
+    readMasterMuted() {
+        const own = safeGet(MASTER_SOUND_KEY);
+        if (own !== null) return own === 'false';
+        const legacy = safeGet(LEGACY_MASTER_SOUND_KEY);
+        if (legacy === 'false') {
+            safeSet(MASTER_SOUND_KEY, 'false');
+            return true;
+        }
+        return false;
     }
 
     canPlayMusic() {
@@ -42,18 +54,13 @@ export class AudioEngine {
         window.addEventListener('storage', (event) => {
             if (event.key !== null && event.key !== MASTER_SOUND_KEY
                 && event.key !== MUSIC_MUTE_KEY && event.key !== SFX_MUTE_KEY) return;
-            this.masterMuted = safeGet(MASTER_SOUND_KEY) === 'false';
+            this.masterMuted = this.readMasterMuted();
             const musicPref = safeGet(MUSIC_MUTE_KEY);
             this.musicMuted = musicPref === null ? true : musicPref === 'true';
             this.sfxMuted = safeGet(SFX_MUTE_KEY) === 'true';
             this.syncMusicPlayback();
             window.dispatchEvent(new Event('blocks-sound'));
         });
-    }
-
-    setMasterMuted(muted) {
-        this.masterMuted = !!muted;
-        this.syncMusicPlayback();
     }
 
     init() {
@@ -102,17 +109,30 @@ export class AudioEngine {
     }
 
     toggleMusic() {
-        this.musicMuted = !this.musicMuted;
+        if (this.masterMuted) {
+            this.masterMuted = false;
+            safeSet(MASTER_SOUND_KEY, 'true');
+            this.musicMuted = false;
+        } else {
+            this.musicMuted = !this.musicMuted;
+        }
         safeSet(MUSIC_MUTE_KEY, String(this.musicMuted));
-        if (!this.musicMuted && !this.masterMuted && !this.initialized) this.init();
+        if (!this.musicMuted && !this.initialized) this.init();
         this.syncMusicPlayback();
         return this.musicMuted;
     }
 
     toggleSfx() {
-        this.sfxMuted = !this.sfxMuted;
+        if (this.masterMuted) {
+            this.masterMuted = false;
+            safeSet(MASTER_SOUND_KEY, 'true');
+            this.sfxMuted = false;
+        } else {
+            this.sfxMuted = !this.sfxMuted;
+        }
         safeSet(SFX_MUTE_KEY, String(this.sfxMuted));
-        if (!this.sfxMuted && !this.masterMuted && !this.initialized) this.init();
+        if (!this.sfxMuted && !this.initialized) this.init();
+        this.syncMusicPlayback();
         return this.sfxMuted;
     }
 

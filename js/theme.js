@@ -17,12 +17,10 @@ const CANVAS_FALLBACKS = {
     guide: 'rgba(255,255,255,0.038)',
     ink: 'rgba(255,255,255,0.44)',
     inkSoft: 'rgba(255,255,255,0.24)',
-    rim: 'rgba(0,0,0,0.36)',
     rimClear: 'rgba(255,255,255,0.92)',
     juice: 'rgba(240,154,69,1)',
-    flashHot: '#fff7ed', flashMid: '#fdba74', flashCool: '#f97316',
-    ghost: '#f5f5f5',
-    nextWellTop: '#101219', nextWellBot: '#0a0b10'
+    flashHot: '#fff7ed', flashMid: '#fdba74',
+    ghost: '#f5f5f5'
 };
 
 export let COLORS = COLOR_FALLBACKS.slice();
@@ -65,14 +63,10 @@ export function refreshThemeColors() {
         guide: readVar(styles, '--bf-canvas-guide', t.guide),
         ink: readVar(styles, '--bf-canvas-ink', t.ink),
         inkSoft: readVar(styles, '--bf-canvas-ink-soft', t.inkSoft),
-        rim: readVar(styles, '--bf-canvas-rim', t.rim),
         rimClear: readVar(styles, '--bf-canvas-rim-clear', t.rimClear),
         juice: readVar(styles, '--bf-canvas-juice', t.juice),
         flashHot: readVar(styles, '--bf-canvas-flash-hot', t.flashHot),
         flashMid: readVar(styles, '--bf-canvas-flash-mid', t.flashMid),
-        flashCool: readVar(styles, '--bf-canvas-flash-cool', t.flashCool),
-        ghost: readVar(styles, '--bf-canvas-ghost', t.ghost),
-        nextWellTop: readVar(styles, '--bf-canvas-next-well-top', t.nextWellTop),
-        nextWellBot: readVar(styles, '--bf-canvas-next-well-bot', t.nextWellBot)
+        ghost: readVar(styles, '--bf-canvas-ghost', t.ghost)
     };
 }

@@ -1,17 +1,23 @@
 /*
  * Seclusa Blocks — service worker.
  *
- * The browser re-installs a worker only when this file's own bytes change. A release
- * that bumps only manifest.json leaves this file identical, so `activate` does not
- * fire again. The cache version is therefore read from ./manifest.json, and when a
- * navigation sees a new version, ASSETS are precached into the new cache before
- * older `blockfall-*` caches are deleted.
+ * Scoped strictly to `self.registration.scope` and cache prefix `blockfall-`
+ * for shared-origin isolation across Seclusa PWAs. Cache version is read from
+ * ./manifest.json so manifest-only version bumps precache every CORE_ASSET
+ * into the new cache before retiring older `blockfall-*` caches.
  */
 
-const MANIFEST_URL = new URL('./manifest.json', self.location);
 const CACHE_PREFIX = 'blockfall-';
 const FALLBACK_CACHE_NAME = 'blockfall-cache';
 const MANIFEST_TIMEOUT_MS = 5000;
+
+function scopeUrl() {
+    const raw = (self.registration && self.registration.scope) || self.location.href;
+    const base = new URL('./', raw);
+    return base;
+}
+
+const MANIFEST_URL = new URL('./manifest.json', scopeUrl());
 
 let cacheNamePromise = null;
 let refreshPromise = null;
@@ -20,32 +26,42 @@ function versionedName(version) {
     return CACHE_PREFIX + 'v' + version;
 }
 
-function versionFromOwnCache() {
-    return caches.keys().then((keys) => {
-        const ours = keys.filter((key) => key.startsWith(CACHE_PREFIX));
-        return Promise.all(ours.map((key) =>
-            caches.open(key)
-                .then((cache) => cache.match(MANIFEST_URL.pathname))
-                .then((hit) => {
-                    if (!hit) return null;
-                    return hit.json().then((manifest) =>
-                        manifest && typeof manifest.version === 'string' && manifest.version
-                            ? manifest.version
-                            : null
-                    ).catch(() => null);
-                })
-                .catch(() => null)
-        )).then((found) => found.filter(Boolean)[0] || null);
-    }).catch(() => null);
+function compareCacheVersions(a, b) {
+    const parse = (name) => name.replace(/^blockfall-v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = parse(a);
+    const pb = parse(b);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+    }
+    return a.localeCompare(b);
 }
 
 function discoverExistingCache() {
     return caches.keys().then((keys) => {
         const ours = keys.filter((key) => key.startsWith(CACHE_PREFIX));
-        const versioned = ours.filter((key) => /^blockfall-v/.test(key));
-        const pool = versioned.length ? versioned : ours;
+        const versioned = ours.filter((key) => /^blockfall-v/.test(key)).sort(compareCacheVersions);
+        const pool = versioned.length ? versioned : ours.sort();
         return pool[pool.length - 1] || FALLBACK_CACHE_NAME;
     }).catch(() => FALLBACK_CACHE_NAME);
+}
+
+function versionFromOwnCache() {
+    return discoverExistingCache().then((key) => {
+        if (key === FALLBACK_CACHE_NAME) return null;
+        return caches.open(key)
+            .then((cache) => cache.match(MANIFEST_URL.pathname))
+            .then((hit) => {
+                if (!hit) return null;
+                return hit.json().then((manifest) =>
+                    manifest && typeof manifest.version === 'string' && manifest.version
+                        ? manifest.version
+                        : null
+                ).catch(() => null);
+            })
+            .catch(() => null);
+    }).catch(() => null);
 }
 
 function fetchManifest() {
@@ -140,17 +156,21 @@ const EXTRA_ASSETS = [
     './icon-512.png',
     './icon-maskable-192.png',
     './icon-maskable-512.png',
-    './assets/fonts/dm-sans-latin-400-normal.woff2',
-    './assets/fonts/dm-sans-latin-600-normal.woff2',
-    './assets/fonts/dm-sans-latin-700-normal.woff2',
 ];
 
 const ASSETS = CORE_ASSETS.concat(EXTRA_ASSETS);
 
+function isInScope(url) {
+    const base = scopeUrl();
+    if (url.origin !== base.origin) return false;
+    return url.pathname.startsWith(base.pathname)
+        || (url.pathname + '/') === base.pathname;
+}
+
 function toCacheKey(request) {
     try {
         const url = new URL(request.url);
-        if (url.origin !== self.location.origin) return null;
+        if (!isInScope(url)) return null;
         url.search = '';
         url.hash = '';
         return new Request(url.toString());
@@ -162,10 +182,10 @@ function toCacheKey(request) {
 function assetRel(requestUrl) {
     try {
         const url = new URL(requestUrl);
-        if (url.origin !== self.location.origin) return null;
-        const base = new URL('./', self.location.href);
-        if (!url.pathname.startsWith(base.pathname)) return null;
-        const rel = url.pathname.slice(base.pathname.length);
+        if (!isInScope(url)) return null;
+        const basePath = scopeUrl().pathname;
+        if ((url.pathname + '/') === basePath || url.pathname === basePath) return './';
+        const rel = url.pathname.slice(basePath.length);
         if (rel === '' || rel === '/') return './';
         return './' + rel;
     } catch {
@@ -176,6 +196,16 @@ function assetRel(requestUrl) {
 function isRealDocument(response) {
     return !!response && response.status >= 200 && response.status < 300 &&
         (response.type === 'basic' || response.type === 'default');
+}
+
+function isServerOrProxyFailure(response) {
+    return !response || response.status >= 500 ||
+        (response.type !== 'basic' && response.type !== 'default');
+}
+
+function hasAllCoreAssets(cache) {
+    return Promise.all(CORE_ASSETS.map((url) => cache.match(url)))
+        .then((hits) => hits.every(Boolean));
 }
 
 function precacheAssets(cacheName) {
@@ -201,25 +231,38 @@ function retireStaleCaches() {
         return caches.keys().then((keys) => {
             const stale = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== resolved.name);
             return caches.open(resolved.name)
-                .then((cache) => cache.match('./manifest.json'))
-                .then((hasManifest) => (hasManifest ? null : precacheAssets(resolved.name)))
+                .then((cache) => hasAllCoreAssets(cache))
+                .then((complete) => (complete ? null : precacheAssets(resolved.name)))
                 .then(() => Promise.all(stale.map((key) => caches.delete(key))));
         });
     }).catch(() => null);
 }
 
-function serveFromCache(request) {
+function serveFromCache(request, rel, cacheKey) {
+    const offlineResponse = () => new Response('Offline', {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'Content-Type': 'text/plain' }
+    });
+
+    if (rel === './' || rel === './index.html') {
+        return withCache()
+            .then((cache) => cache.match('./index.html')
+                .then((c) => c || cache.match('./'))
+                .then((c) => c || cache.match('./offline.html'))
+                .then((c) => c || offlineResponse()))
+            .catch(offlineResponse);
+    }
+
     return withCache()
-        .then((cache) => cache.match(request).then((cached) =>
-            cached || cache.match('./index.html').then((c) => c || cache.match('./offline.html'))
-        ))
-        .catch(() =>
-            new Response('Offline', {
-                status: 503,
-                statusText: 'Service Unavailable',
-                headers: { 'Content-Type': 'text/plain' }
-            })
-        );
+        .then((cache) => cache.match(cacheKey || request).then((cached) => {
+            if (cached) return cached;
+            if (rel && rel.slice(2).indexOf('/') !== -1) {
+                return Response.redirect(new URL('./offline.html', scopeUrl()).href, 302);
+            }
+            return cache.match('./offline.html').then((off) => off || offlineResponse());
+        }))
+        .catch(offlineResponse);
 }
 
 self.addEventListener('install', (e) => {
@@ -245,7 +288,7 @@ self.addEventListener('fetch', (e) => {
     } catch {
         return;
     }
-    if (url.origin !== self.location.origin) return;
+    if (!isInScope(url)) return;
 
     const cacheKey = toCacheKey(e.request);
     const rel = assetRel(e.request.url);
@@ -255,22 +298,25 @@ self.addEventListener('fetch', (e) => {
         e.respondWith(
             fetch(e.request.url, { cache: 'no-store' })
                 .then((res) => {
-                    if (!isRealDocument(res)) return serveFromCache(e.request);
-                    const indexCopy = rel === './' || rel === './index.html' ? res.clone() : null;
-                    const rootCopy = rel === './' || rel === './index.html' ? res.clone() : null;
-                    return retireStaleCaches()
-                        .catch(() => {})
-                        .then(() => {
-                            if (indexCopy && rootCopy) {
-                                e.waitUntil(withCache().then((cache) => Promise.all([
+                    if (isServerOrProxyFailure(res)) return serveFromCache(e.request, rel, cacheKey);
+                    const isEntry = rel === './' || rel === './index.html';
+                    const indexCopy = isEntry && isRealDocument(res) ? res.clone() : null;
+                    const rootCopy = isEntry && isRealDocument(res) ? res.clone() : null;
+                    e.waitUntil(
+                        retireStaleCaches()
+                            .catch(() => {})
+                            .then(() => {
+                                if (!indexCopy || !rootCopy) return null;
+                                return withCache().then((cache) => Promise.all([
                                     cache.put('./index.html', indexCopy),
                                     cache.put('./', rootCopy)
-                                ])).catch(() => {}));
-                            }
-                            return res;
-                        });
+                                ]));
+                            })
+                            .catch(() => {})
+                    );
+                    return res;
                 })
-                .catch(() => serveFromCache(e.request))
+                .catch(() => serveFromCache(e.request, rel, cacheKey))
         );
         return;
     }

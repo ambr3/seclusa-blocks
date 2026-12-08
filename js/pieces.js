@@ -17,7 +17,7 @@ export const PIECE_CATALOG = [
     { name: 'Beam',  weight: 2, hard: 4, shape: [[1, 1, 1, 1, 1]] }
 ];
 
-export const EASY_SHAPE_IDX = PIECE_CATALOG
+const EASY_SHAPE_IDX = PIECE_CATALOG
     .map((p, i) => (p.hard <= 2 ? i : -1))
     .filter((i) => i >= 0);
 
@@ -27,7 +27,7 @@ export function clampDifficulty(n) {
     return Math.max(1, Math.min(100, v));
 }
 
-export function difficultyT(level) {
+function difficultyT(level) {
     return (clampDifficulty(level) - 1) / 99;
 }
 
@@ -36,7 +36,7 @@ export function difficultyShape(level) {
     return (Math.pow(t, 0.6) * 0.78) + (Math.pow(t, 3.2) * 0.22);
 }
 
-export function pieceBagCount(piece, level) {
+function pieceBagCount(piece, level) {
     const t = difficultyShape(level);
     const soft = 1 - (piece.hard / 10);
     const scale = (1.55 * soft * (1 - t)) + (0.35 + 1.45 * (1 - soft) * t);
@@ -96,7 +96,6 @@ export class PieceBag {
         this.rng = rng;
         this.bag = [];
         this.dealHistory = [];
-        this.lastShapeIdx = null;
         this.easySpawnsLeft = 0;
         this.level = 1;
     }
@@ -125,20 +124,11 @@ export class PieceBag {
                     [indices[indices.length - 1], indices[swapWith]];
                 guard++;
             }
-        } else if (
-            this.lastShapeIdx != null &&
-            indices.length > 1 &&
-            indices[indices.length - 1] === this.lastShapeIdx
-        ) {
-            const swapWith = Math.floor(this.rng() * (indices.length - 1));
-            [indices[swapWith], indices[indices.length - 1]] =
-                [indices[indices.length - 1], indices[swapWith]];
         }
         this.bag = indices;
     }
 
     remember(idx) {
-        this.lastShapeIdx = idx;
         this.dealHistory.push(idx);
         if (this.dealHistory.length > BAG_HISTORY) this.dealHistory.shift();
     }

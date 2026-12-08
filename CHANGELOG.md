@@ -2,6 +2,21 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.1.7
+
+### Fixed
+- Scoped master sound preference to `blockfall-sound-enabled` (with non-destructive migration from legacy `ssc.pref_key_sound_enabled`) and restricted **Clear local data** to `blockfall-*` keys so shared `ssc.pref_key_*` theme settings across Seclusa apps stay intact.
+- Clicking topbar Music or Effects while **All sound** is muted now re-enables sound cleanly, and fixed inverted Effects tooltip copy.
+- Hardened `sw.js`: enforced `self.registration.scope`, verified all `CORE_ASSETS` before retiring older caches, moved cache retirement off the blocking online navigation path, passed genuine online `404` responses through, and redirected uncached offline sub-paths cleanly to `./offline.html`.
+- Matched `manifest.json` `theme_color` / `background_color` to `#0a0a0a`, tightened `offline.html` CSP (`manifest-src 'none'; worker-src 'none'`), and cached the `seclusa-sw` Trusted Types policy.
+- Scoped short-landscape compact styles away from wide desktop windows (`1280×540`), aligned short-viewport overlays flush between topbar and footer, and enlarged touch targets on mobile/tablet controls.
+
+### Changed
+- Switched typography to system sans fonts with `font-src 'none'` CSP and replaced the 29.5 KB base64-PNG `icon.svg` with a pure-vector SVG.
+
+### Removed
+- Dead JS/CSS/HTML hooks, unused bundled DM Sans font files, and local dev/test harnesses (`scripts/`, `test/`, `test.sh`).
+
 ## 0.1.6
 
 ### Changed

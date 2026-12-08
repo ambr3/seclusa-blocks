@@ -5,10 +5,6 @@ export function createEmptyBoard() {
     return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 }
 
-export function isPlayable(r, c) {
-    return r >= 0 && r < ROWS && c >= 0 && c < COLS;
-}
-
 export function validPosition(board, piece, offsetX = 0, offsetY = 0) {
     for (let r = 0; r < piece.shape.length; r++) {
         for (let c = 0; c < piece.shape[r].length; c++) {
@@ -79,13 +75,6 @@ export function collapseClearedRows(board, rowIndices) {
     board.length = 0;
     for (let i = 0; i < pad; i++) board.push(new Array(COLS).fill(0));
     for (let i = 0; i < kept.length; i++) board.push(kept[i]);
-}
-
-export function clearCells(board, cells) {
-    for (const k of cells) {
-        const [r, c] = k.split(',').map(Number);
-        if (isPlayable(r, c)) board[r][c] = 0;
-    }
 }
 
 export function ghostY(board, piece) {

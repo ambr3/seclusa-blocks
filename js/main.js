@@ -10,13 +10,17 @@ function sameWorker(scriptURL) {
     }
 }
 
+let swPolicy = null;
+
 function trustedSwUrl() {
     if (window.trustedTypes && typeof window.trustedTypes.createPolicy === 'function') {
         try {
-            const policy = window.trustedTypes.createPolicy('seclusa-sw', {
-                createScriptURL: (url) => (url === './sw.js' ? url : '')
-            });
-            return policy.createScriptURL('./sw.js');
+            if (!swPolicy) {
+                swPolicy = window.trustedTypes.createPolicy('seclusa-sw', {
+                    createScriptURL: (url) => (url === './sw.js' ? url : '')
+                });
+            }
+            return swPolicy.createScriptURL('./sw.js');
         } catch (_) {
             /* fall through */
         }
