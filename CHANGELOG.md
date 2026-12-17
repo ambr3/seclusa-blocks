@@ -2,6 +2,11 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.2.1
+
+### Fixed
+- Orange look: lightened the drop shadow around the sheet so the ember frame matches Seclusa Word Puzzle's orange.
+
 ## 0.2.0
 
 ### Changed

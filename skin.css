@@ -85,7 +85,7 @@ html[data-look="orange"] {
   --frame: rgba(255, 232, 200, 0.6);
   --on-sheet: #2b1d12;
   --on-sheet-2: #6a5742;
-  --sheet-shadow: rgba(40, 15, 0, 0.35);
+  --sheet-shadow: rgba(40, 15, 0, 0.1);
 }
 
 /* White look (flip): sand ground, ember sheet. */
@@ -126,7 +126,7 @@ html[data-look] .app-shell {
   box-shadow:
     0 0 0 2px var(--frame),
     inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    0 12px 30px var(--sheet-shadow);
+    0 4px 10px var(--sheet-shadow);
 }
 html[data-look] :focus-visible {
   outline: 3px solid var(--em-hi);
