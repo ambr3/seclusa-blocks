@@ -28,7 +28,25 @@ function trustedSwUrl() {
     return './sw.js';
 }
 
+/** Start-up screen: stays at least ~1.8s from page start so the animation can play. */
+function hideBoot() {
+    const el = document.getElementById('boot');
+    if (!el) return;
+    let reduce = false;
+    try {
+        reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) { /* ignore */ }
+    const remove = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+    if (reduce) { remove(); return; }
+    const wait = Math.max(0, 1800 - (window.performance && performance.now ? performance.now() : 0));
+    window.setTimeout(() => {
+        el.classList.add('leaving');
+        window.setTimeout(remove, 520);
+    }, wait);
+}
+
 boot();
+hideBoot();
 
 if ('serviceWorker' in navigator) {
     const ctrl = navigator.serviceWorker.controller;

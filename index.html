@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-mono data-warm>
+<html lang="en" data-theme="light" data-bg="white" data-look="orange">
 <head>
     <meta charset="UTF-8">
     <!--
@@ -11,8 +11,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
     <meta name="description" content="Seclusa Blocks — privacy-first falling-block puzzle. No tracking, all local.">
-    <meta name="theme-color" content="#0a0a0a">
-    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#d4560b">
+    <meta name="color-scheme" content="light">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -28,12 +28,33 @@
     <link rel="stylesheet" href="theme.css">
     <script src="theme-game.js"></script>
     <link rel="stylesheet" href="seclusa-base.css">
-    <link rel="stylesheet" href="mono.css">
     <link rel="stylesheet" href="style.css">
-    <meta name="version" content="0.1.7">
+    <meta name="version" content="0.2.0">
     <link rel="stylesheet" href="stand.css">
+    <link rel="stylesheet" href="skin.css">
 </head>
 <body>
+    <div id="boot" class="boot" aria-hidden="true">
+        <div class="boot-stage">
+            <span class="boot-glow"></span>
+            <span class="boot-ring"></span>
+            <span class="boot-orbit"><span class="boot-dot"></span></span>
+            <img class="boot-logo" src="icon-192.png" width="96" height="96" alt="">
+        </div>
+        <p class="boot-name">Seclusa Blocks</p>
+        <p class="boot-tag">Falling blocks · works offline</p>
+        <span class="boot-spin"></span>
+    </div>
+
+    <svg class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="g-ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb272"/><stop offset=".5" stop-color="#ee6410"/><stop offset="1" stop-color="#a83c00"/></linearGradient>
+            <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3bd"/><stop offset=".45" stop-color="#ffb93d"/><stop offset="1" stop-color="#c2700a"/></linearGradient>
+            <linearGradient id="g-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaec"/><stop offset="1" stop-color="#e3cf9f"/></linearGradient>
+            <linearGradient id="g-ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a563a"/><stop offset="1" stop-color="#2b1a0d"/></linearGradient>
+        </defs>
+    </svg>
+
     <noscript>
         <p class="noscript-note">JavaScript is required to play Seclusa Blocks. Everything runs locally in your browser.</p>
     </noscript>

@@ -1,8 +1,8 @@
 /*
  * Seclusa Blocks — Modern Arcade Cabinet stylesheet.
  *
- * Layered over seclusa-base.css (canonical orange ruled-lines sky + theme tokens)
- * and mono.css (arcade surface/accent bridge). Zero inline styles, zero third-party
+ * Layered over seclusa-base.css (canonical tokens) and skin.css (sand + ember
+ * looks, --cab-* tokens, raised 3D parts). Zero inline styles, zero third-party
  * assets, tabular numerals throughout.
  */
 
@@ -12,7 +12,7 @@
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     --safe-left: env(safe-area-inset-left, 0px);
 
-    /* Fourteen high-contrast piece colours (Light mode) read in js/theme.js. */
+    /* Fourteen high-contrast piece colours read in js/theme.js. */
     --bf-piece-1: #ea580c;
     --bf-piece-2: #7c3aed;
     --bf-piece-3: #0284c7;
@@ -28,59 +28,23 @@
     --bf-piece-13: #b45309;
     --bf-piece-14: #0d9488;
 
-    /* Canvas tokens (Light mode) read via getComputedStyle() in js/theme.js. */
-    --bf-canvas-well-top: #f4f5f8;
-    --bf-canvas-well-mid: #eceef3;
-    --bf-canvas-well-bot: #e5e7ee;
-    --bf-canvas-vignette-in: rgba(196, 94, 18, 0.03);
-    --bf-canvas-vignette-out: rgba(10, 12, 18, 0.09);
-    --bf-canvas-grid-major: rgba(10, 12, 18, 0.085);
-    --bf-canvas-grid-minor: rgba(10, 12, 18, 0.035);
-    --bf-canvas-grid-tick: rgba(196, 94, 18, 0.28);
-    --bf-canvas-guide: rgba(196, 94, 18, 0.06);
+    /* Canvas tokens (sand well, both looks) read via getComputedStyle() in js/theme.js. */
+    --bf-canvas-well-top: #f0e3c8;
+    --bf-canvas-well-mid: #e8d9ba;
+    --bf-canvas-well-bot: #dfcca8;
+    --bf-canvas-vignette-in: rgba(232, 89, 12, 0.04);
+    --bf-canvas-vignette-out: rgba(90, 55, 15, 0.2);
+    --bf-canvas-grid-major: rgba(110, 75, 30, 0.2);
+    --bf-canvas-grid-minor: rgba(110, 75, 30, 0.09);
+    --bf-canvas-grid-tick: rgba(185, 69, 0, 0.45);
+    --bf-canvas-guide: rgba(185, 69, 0, 0.09);
     --bf-canvas-ink: rgba(255, 255, 255, 0.56);
     --bf-canvas-ink-soft: rgba(255, 255, 255, 0.34);
     --bf-canvas-rim-clear: rgba(255, 255, 255, 0.92);
     --bf-canvas-juice: rgba(234, 88, 12, 1);
     --bf-canvas-flash-hot: #ffffff;
     --bf-canvas-flash-mid: #fb923c;
-    --bf-canvas-ghost: #0a0a0a;
-}
-
-[data-theme='dark'] {
-    /* Vivid arcade piece colours (Dark mode). */
-    --bf-piece-1: #fb923c;
-    --bf-piece-2: #a78bfa;
-    --bf-piece-3: #38bdf8;
-    --bf-piece-4: #fb7185;
-    --bf-piece-5: #facc15;
-    --bf-piece-6: #818cf8;
-    --bf-piece-7: #f472b6;
-    --bf-piece-8: #22d3ee;
-    --bf-piece-9: #c084fc;
-    --bf-piece-10: #f97316;
-    --bf-piece-11: #34d399;
-    --bf-piece-12: #60a5fa;
-    --bf-piece-13: #fbbf24;
-    --bf-piece-14: #2dd4bf;
-
-    /* Obsidian cabinet well tokens (Dark mode). */
-    --bf-canvas-well-top: #0d0f15;
-    --bf-canvas-well-mid: #0a0b10;
-    --bf-canvas-well-bot: #07080c;
-    --bf-canvas-vignette-in: rgba(230, 138, 56, 0.045);
-    --bf-canvas-vignette-out: rgba(0, 0, 0, 0.42);
-    --bf-canvas-grid-major: rgba(255, 255, 255, 0.065);
-    --bf-canvas-grid-minor: rgba(255, 255, 255, 0.025);
-    --bf-canvas-grid-tick: rgba(230, 138, 56, 0.34);
-    --bf-canvas-guide: rgba(255, 255, 255, 0.038);
-    --bf-canvas-ink: rgba(255, 255, 255, 0.44);
-    --bf-canvas-ink-soft: rgba(255, 255, 255, 0.24);
-    --bf-canvas-rim-clear: rgba(255, 255, 255, 0.92);
-    --bf-canvas-juice: rgba(240, 154, 69, 1);
-    --bf-canvas-flash-hot: #fff7ed;
-    --bf-canvas-flash-mid: #fdba74;
-    --bf-canvas-ghost: #f5f5f5;
+    --bf-canvas-ghost: #2b1d12;
 }
 
 .hidden {
@@ -1623,7 +1587,16 @@ body.touch-pad.landscape .pad-move {
     justify-self: end;
     width: min(100%, clamp(228px, 23vw, 288px));
     gap: clamp(14px, 1.8dvh, 20px);
-    margin-bottom: clamp(18px, 4.5dvh, 48px);
+    margin-bottom: clamp(34px, 7dvh, 72px);
+}
+
+body.touch-pad.landscape .pad-move-lr {
+    transform: translateY(-6px);
+}
+
+body.touch-pad.landscape .pad-move .rotate-btn {
+    position: relative;
+    top: -10px;
 }
 
 /* Swapped (Pad Left): Rotate + arrows + Soft Drop on left thumb, dedicated Hard Drop on right thumb */

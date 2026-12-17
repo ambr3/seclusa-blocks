@@ -2,25 +2,25 @@
 
 const COLOR_FALLBACKS = [
     '#000',
-    '#fb923c', '#a78bfa', '#38bdf8', '#fb7185', '#facc15',
-    '#818cf8', '#f472b6', '#22d3ee', '#c084fc', '#f97316',
-    '#34d399', '#60a5fa', '#fbbf24', '#2dd4bf'
+    '#ea580c', '#7c3aed', '#0284c7', '#e11d48', '#ca8a04',
+    '#4f46e5', '#db2777', '#0891b2', '#9333ea', '#c2410c',
+    '#059669', '#4338ca', '#b45309', '#0d9488'
 ];
 
 const CANVAS_FALLBACKS = {
-    wellTop: '#0d0f15', wellMid: '#0a0b10', wellBot: '#07080c',
-    vignetteIn: 'rgba(230,138,56,0.045)',
-    vignetteOut: 'rgba(0,0,0,0.42)',
-    gridMajor: 'rgba(255,255,255,0.065)',
-    gridMinor: 'rgba(255,255,255,0.025)',
-    gridTick: 'rgba(230,138,56,0.34)',
-    guide: 'rgba(255,255,255,0.038)',
-    ink: 'rgba(255,255,255,0.44)',
-    inkSoft: 'rgba(255,255,255,0.24)',
+    wellTop: '#f0e3c8', wellMid: '#e8d9ba', wellBot: '#dfcca8',
+    vignetteIn: 'rgba(232,89,12,0.04)',
+    vignetteOut: 'rgba(90,55,15,0.2)',
+    gridMajor: 'rgba(110,75,30,0.2)',
+    gridMinor: 'rgba(110,75,30,0.09)',
+    gridTick: 'rgba(185,69,0,0.45)',
+    guide: 'rgba(185,69,0,0.09)',
+    ink: 'rgba(255,255,255,0.56)',
+    inkSoft: 'rgba(255,255,255,0.34)',
     rimClear: 'rgba(255,255,255,0.92)',
-    juice: 'rgba(240,154,69,1)',
-    flashHot: '#fff7ed', flashMid: '#fdba74',
-    ghost: '#f5f5f5'
+    juice: 'rgba(234,88,12,1)',
+    flashHot: '#ffffff', flashMid: '#fb923c',
+    ghost: '#2b1d12'
 };
 
 export let COLORS = COLOR_FALLBACKS.slice();

@@ -2,6 +2,17 @@
 
 All notable changes to **Seclusa Blocks**.
 
+## 0.2.0
+
+### Changed
+- New sand and ember look shared with Seclusa Word Puzzle: ember ground with a ruled sand sheet, raised 3D cards, buttons and thumb pads, glossy brand mark, and a short animated start-up splash (`skin.css`).
+- Replaced Light / Dark / System with two looks, **Orange** and **White**, chosen in Settings and stored as `blockfall-look` (default Orange). Shared `ssc.pref_key_*` theme keys are no longer read or written.
+- Retuned the playfield canvas colours to sand and set `theme_color` / `background_color` to ember `#d4560b`.
+- Nudged the tablet Rotate and arrow pads up.
+
+### Removed
+- Dark theme CSS and `mono.css`.
+
 ## 0.1.7
 
 ### Fixed

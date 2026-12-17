@@ -12,9 +12,9 @@
     var SVG_NS = "http://www.w3.org/2000/svg";
     var KEY_SOUND = "blockfall-sound-enabled";
     var LEGACY_KEY_SOUND = "ssc.pref_key_sound_enabled";
-    var KEY_NIGHT = "ssc.pref_key_night_mode";
+    var KEY_LOOK = "blockfall-look";
     var KEY_HAND = "blockfall-hand";
-    var NIGHTS = ["system", "light", "dark"];
+    var LOOKS = ["orange", "white"];
     /* Only app-owned keys — never delete shared ssc.pref_key_* keys used by sibling Seclusa apps. */
     var APP_KEYS = [
         "blockfall-difficulty",
@@ -23,7 +23,8 @@
         "blockfall-game-state",
         "blockfall-music-muted",
         "blockfall-sfx-muted",
-        KEY_SOUND
+        KEY_SOUND,
+        KEY_LOOK
     ];
 
     function read(key, fallback) {
@@ -50,7 +51,7 @@
         } catch (err) {
             /* older browsers */
         }
-        if (key === KEY_NIGHT
+        if (key === KEY_LOOK
             && window.SeclusaGameTheme && typeof window.SeclusaGameTheme.apply === "function") {
             window.SeclusaGameTheme.apply();
         }
@@ -222,28 +223,28 @@
 
         var body = el("div", "stand-body");
 
-        /* Theme mode */
+        /* Look */
         var themeSec = section("Appearance");
-        var nightSeg = el("div", "stand-seg");
-        nightSeg.setAttribute("role", "group");
-        nightSeg.setAttribute("aria-label", "Theme mode");
-        var nightButtons = [];
-        var syncNightButtons = function (activeMode) {
-            nightButtons.forEach(function (entry) {
-                entry.btn.setAttribute("aria-pressed", entry.mode === activeMode ? "true" : "false");
+        var lookSeg = el("div", "stand-seg");
+        lookSeg.setAttribute("role", "group");
+        lookSeg.setAttribute("aria-label", "Colour look");
+        var lookButtons = [];
+        var syncLookButtons = function (activeLook) {
+            lookButtons.forEach(function (entry) {
+                entry.btn.setAttribute("aria-pressed", entry.look === activeLook ? "true" : "false");
             });
         };
-        NIGHTS.forEach(function (mode) {
-            var label = mode.charAt(0).toUpperCase() + mode.slice(1);
+        LOOKS.forEach(function (look) {
+            var label = look.charAt(0).toUpperCase() + look.slice(1);
             var btn = choice(label, false, function () {
-                write(KEY_NIGHT, mode);
-                syncNightButtons(mode);
+                write(KEY_LOOK, look);
+                syncLookButtons(look);
             }, "stand-seg-btn");
-            nightButtons.push({ mode: mode, btn: btn });
-            nightSeg.appendChild(btn);
+            lookButtons.push({ look: look, btn: btn });
+            lookSeg.appendChild(btn);
         });
-        syncNightButtons(read(KEY_NIGHT, "system"));
-        themeSec.appendChild(nightSeg);
+        syncLookButtons(read(KEY_LOOK, "orange"));
+        themeSec.appendChild(lookSeg);
         body.appendChild(themeSec);
 
         /* Audio */
